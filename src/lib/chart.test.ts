@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cellRole, createEmptyChart, getCell, placeholderFor, setCell } from './chart.ts'
+import { cellRole, createEmptyChart, getCell, getColor, placeholderFor, setCell, setColor } from './chart.ts'
 
 test('中央ブロックの要素は外側ブロックの中央マスに連動する', () => {
   let chart = createEmptyChart()
@@ -33,4 +33,13 @@ test('マスの役割とプレースホルダー', () => {
   assert.equal(placeholderFor(5, 4), '要素5')
   assert.equal(placeholderFor(4, 0), '要素1')
   assert.equal(placeholderFor(8, 4), '要素8')
+})
+
+test('連動するマスは背景色も共有する', () => {
+  let chart = createEmptyChart()
+  chart = setColor(chart, 4, 2, '#ffd6d6')
+  assert.equal(getColor(chart, 2, 4), '#ffd6d6')
+  chart = setColor(chart, 0, 0, '#d9f2d0')
+  assert.equal(getColor(chart, 0, 0), '#d9f2d0')
+  assert.equal(getColor(chart, 4, 0), '')
 })
