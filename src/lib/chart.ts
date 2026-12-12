@@ -1,0 +1,67 @@
+/**
+ * マンダラチャートのデータモデル。
+ *
+ * 9×9 マスを「9 個のブロック × 各 9 マス」で表す。
+ * ブロック番号・マス番号はどちらも左上から右へ 0〜8（4 が中央）。
+ *
+ *   0 1 2
+ *   3 4 5
+ *   6 7 8
+ *
+ * 中央ブロック(4)の周囲 8 マスは「要素」で、外側ブロック b の中央マスと同じ内容になる。
+ * そのため値は 1 か所（中央ブロック側）にだけ保存し、外側ブロックの中央マスは参照する。
+ */
+
+export const CENTER = 4
+export const INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const
+
+export type Chart = {
+  /** cells[block][cell] */
+  cells: string[][]
+}
+
+export function createEmptyChart(): Chart {
+  return { cells: INDICES.map(() => INDICES.map(() => '')) }
+}
+
+/** 実際に値を保存している位置を返す（外側ブロックの中央マス → 中央ブロックの対応マス）。 */
+export function resolveCell(block: number, cell: number): [number, number] {
+  if (block !== CENTER && cell === CENTER) return [CENTER, block]
+  return [block, cell]
+}
+
+export function getCell(chart: Chart, block: number, cell: number): string {
+  const [b, c] = resolveCell(block, cell)
+  return chart.cells[b][c]
+}
+
+export function setCell(chart: Chart, block: number, cell: number, value: string): Chart {
+  const [b, c] = resolveCell(block, cell)
+  const cells = chart.cells.map((row) => row.slice())
+  cells[b][c] = value
+  return { ...chart, cells }
+}
+
+export type CellRole = 'goal' | 'element' | 'action'
+
+/** マスの役割: 中心の目標 / 目標を支える要素 / 要素ごとの行動 */
+export function cellRole(block: number, cell: number): CellRole {
+  if (block === CENTER && cell === CENTER) return 'goal'
+  if (block === CENTER || cell === CENTER) return 'element'
+  return 'action'
+}
+
+export function placeholderFor(block: number, cell: number): string {
+  const role = cellRole(block, cell)
+  if (role === 'goal') return '達成したい目標'
+  if (role === 'element') {
+    const n = block === CENTER ? elementNumber(cell) : elementNumber(block)
+    return `要素${n}`
+  }
+  return '行動'
+}
+
+/** 周囲 8 マスの位置 (0-8, 4 を除く) を 1〜8 の番号に変換 */
+export function elementNumber(position: number): number {
+  return position < CENTER ? position + 1 : position
+}

@@ -1,0 +1,170 @@
+:root {
+  --ink: #1f2937;
+  --muted: #6b7280;
+  --line: #9aa5b5;
+  --line-strong: #374151;
+  --bg: #f6f7f9;
+  --goal-bg: #fff4d6;
+  --element-bg: #e8eef8;
+  --accent: #2b4c7e;
+  font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 8px 32px;
+}
+
+.header {
+  padding: 0 4px;
+}
+
+.header h1 {
+  font-size: 1.4rem;
+  margin: 0 0 4px;
+}
+
+.lead {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* ---- ブロック切り替え ---- */
+.navigator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px 12px;
+}
+
+.navigator button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+}
+
+.navigator .is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.nav-all {
+  padding: 8px 14px;
+  border-radius: 6px;
+}
+
+.nav-map {
+  display: grid;
+  grid-template-columns: repeat(3, 28px);
+  gap: 2px;
+}
+
+.nav-block {
+  height: 28px;
+  font-size: 0.75rem;
+  border-radius: 3px;
+  padding: 0;
+}
+
+/* ---- グリッド ---- */
+.grid {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--line-strong);
+  background: var(--line-strong);
+  gap: 2px;
+}
+
+.grid--all {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.grid--focus {
+  grid-template-columns: 1fr;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.block {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--line);
+  min-width: 0;
+  min-height: 0;
+}
+
+.cell {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 4px;
+  resize: none;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: clamp(8px, 1.6vw, 14px);
+  line-height: 1.3;
+  text-align: center;
+  align-content: center;
+  word-break: break-all;
+}
+
+.grid--focus .cell {
+  font-size: clamp(13px, 4vw, 18px);
+  padding: 8px;
+}
+
+.cell::placeholder {
+  color: #b8bec8;
+}
+
+.cell:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  position: relative;
+  z-index: 1;
+}
+
+.cell--element {
+  background: var(--element-bg);
+  font-weight: 600;
+}
+
+.cell--goal {
+  background: var(--goal-bg);
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .app {
+    padding: 12px 4px 24px;
+  }
+  .cell {
+    padding: 1px;
+  }
+}
