@@ -18,3 +18,10 @@ npm run dev     # 開発サーバー
 npm test        # データモデルのテスト
 npm run build   # 本番ビルド (dist/)
 ```
+
+## 公開
+
+`main` に push すると GitHub Actions（`.github/workflows/deploy.yml`）がビルドして GitHub Pages に公開します。
+公開 URL: https://chc1129.github.io/mandala-chart/
+
+初回のみ、リポジトリの Settings → Pages → Build and deployment の Source を「GitHub Actions」にしてください。
