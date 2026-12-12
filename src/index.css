@@ -131,6 +131,56 @@ body {
   cursor: default;
 }
 
+/* ---- 書き出し・共有 ---- */
+.actions {
+  padding: 0 4px 12px;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action-buttons button {
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 8px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.action-buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.action-status {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+.action-status.is-error {
+  color: #b42318;
+}
+
+.share-url {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--muted);
+}
+
 /* ---- グリッド ---- */
 .grid {
   display: grid;
