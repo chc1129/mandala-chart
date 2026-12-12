@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { ActionBar } from './components/ActionBar'
 import { BlockNavigator } from './components/BlockNavigator'
 import { ColorPalette } from './components/ColorPalette'
 import { MandalaGrid, type CellPos } from './components/MandalaGrid'
 import { createEmptyChart, getColor, setCell, setColor, type Chart } from './lib/chart'
+import { decodeChart, isEmptyChart } from './lib/share'
 import { loadChart, saveChart } from './lib/storage'
 
 export default function App() {
@@ -16,6 +18,32 @@ export default function App() {
     setChart(next)
     setSaveFailed(!saveChart(next))
   }
+
+  // 共有リンク（URL ハッシュ）から開いたときは、その内容を読み込む
+  useEffect(() => {
+    const token = location.hash.slice(1)
+    if (!token) return
+    let cancelled = false
+    decodeChart(token).then((shared) => {
+      if (cancelled) return
+      history.replaceState(null, '', location.pathname + location.search)
+      if (!shared) {
+        window.alert('共有リンクの内容を読み取れませんでした。')
+        return
+      }
+      const local = loadChart()
+      if (
+        isEmptyChart(local) ||
+        window.confirm('共有されたチャートを開きます。今このブラウザにある内容は置き換わります。よろしいですか？')
+      ) {
+        setChart(shared)
+        setSaveFailed(!saveChart(shared))
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const currentColor = selected ? getColor(chart, selected.block, selected.cell) : null
 
@@ -43,6 +71,7 @@ export default function App() {
           }}
         />
       </div>
+      <ActionBar chart={chart} />
       <main>
         <MandalaGrid
           chart={chart}
