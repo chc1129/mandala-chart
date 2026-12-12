@@ -1,14 +1,25 @@
-import { CENTER, INDICES, getCell, type Chart } from '../lib/chart'
+import { CENTER, INDICES, getCell, getColor, resolveCell, type Chart } from '../lib/chart'
 import { Cell } from './Cell'
+
+export type CellPos = { block: number; cell: number }
 
 type Props = {
   chart: Chart
   onCellChange: (block: number, cell: number, value: string) => void
   /** 指定すると、そのブロックだけを大きく表示する */
   focusBlock: number | null
+  selected: CellPos | null
+  onSelect: (pos: CellPos) => void
 }
 
-export function MandalaGrid({ chart, onCellChange, focusBlock }: Props) {
+function samePlace(a: CellPos | null, block: number, cell: number): boolean {
+  if (!a) return false
+  const [ab, ac] = resolveCell(a.block, a.cell)
+  const [bb, bc] = resolveCell(block, cell)
+  return ab === bb && ac === bc
+}
+
+export function MandalaGrid({ chart, onCellChange, focusBlock, selected, onSelect }: Props) {
   const blocks = focusBlock === null ? INDICES : [focusBlock]
   return (
     <div className={focusBlock === null ? 'grid grid--all' : 'grid grid--focus'}>
@@ -20,7 +31,10 @@ export function MandalaGrid({ chart, onCellChange, focusBlock }: Props) {
               block={block}
               cell={cell}
               value={getCell(chart, block, cell)}
+              color={getColor(chart, block, cell)}
+              selected={samePlace(selected, block, cell)}
               onChange={(v) => onCellChange(block, cell, v)}
+              onSelect={() => onSelect({ block, cell })}
             />
           ))}
         </div>
