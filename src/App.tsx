@@ -4,7 +4,7 @@ import { BlockNavigator } from './components/BlockNavigator'
 import { ColorPalette } from './components/ColorPalette'
 import { MandalaGrid, type CellPos } from './components/MandalaGrid'
 import { createEmptyChart, getColor, setCell, setColor, type Chart } from './lib/chart'
-import { decodeChart, isEmptyChart } from './lib/share'
+import { decodeChart, isEmptyChart, readShareToken, stripShareToken } from './lib/share'
 import { loadChart, saveChart } from './lib/storage'
 
 export default function App() {
@@ -19,14 +19,14 @@ export default function App() {
     setSaveFailed(!saveChart(next))
   }
 
-  // 共有リンク（URL ハッシュ）から開いたときは、その内容を読み込む
+  // 共有リンク（URL の # または ?c=）から開いたときは、その内容を読み込む
   useEffect(() => {
-    const token = location.hash.slice(1)
+    const token = readShareToken(location.href)
     if (!token) return
     let cancelled = false
     decodeChart(token).then((shared) => {
       if (cancelled) return
-      history.replaceState(null, '', location.pathname + location.search)
+      history.replaceState(null, '', stripShareToken(location.href))
       if (!shared) {
         window.alert('共有リンクの内容を読み取れませんでした。')
         return
