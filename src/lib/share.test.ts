@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createEmptyChart, getCell, getColor, setCell, setColor } from './chart.ts'
 import {
+  blueskyIntentUrl,
   buildShareUrl,
   buildSocialShareUrl,
   decodeChart,
@@ -69,12 +70,15 @@ test('readShareToken は # を優先し、無ければ null', () => {
   assert.equal(readShareToken('https://e.com/'), null)
 })
 
-test('X と Facebook の投稿 URL', () => {
+test('X・Bluesky・Facebook の投稿 URL', () => {
   const share = 'https://example.com/m/?c=c1.abc'
   const x = new URL(xIntentUrl(share))
   assert.equal(x.origin + x.pathname, 'https://x.com/intent/post')
   assert.equal(x.searchParams.get('url'), share)
   assert.ok(x.searchParams.get('text'))
+  const bs = new URL(blueskyIntentUrl(share))
+  assert.equal(bs.origin + bs.pathname, 'https://bsky.app/intent/compose')
+  assert.ok(bs.searchParams.get('text')?.endsWith('\n' + share))
   const fb = new URL(facebookShareUrl(share))
   assert.equal(fb.origin + fb.pathname, 'https://www.facebook.com/sharer/sharer.php')
   assert.equal(fb.searchParams.get('u'), share)
