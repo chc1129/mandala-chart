@@ -85,6 +85,13 @@ export function xIntentUrl(shareUrl: string, text = SHARE_TEXT): string {
   return url.toString()
 }
 
+/** Bluesky の投稿画面を開く URL（本文にリンクを含める） */
+export function blueskyIntentUrl(shareUrl: string, text = SHARE_TEXT): string {
+  const url = new URL('https://bsky.app/intent/compose')
+  url.searchParams.set('text', `${text}\n${shareUrl}`)
+  return url.toString()
+}
+
 /** Facebook のシェア画面を開く URL */
 export function facebookShareUrl(shareUrl: string): string {
   const url = new URL('https://www.facebook.com/sharer/sharer.php')

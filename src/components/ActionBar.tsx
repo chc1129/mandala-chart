@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { Chart } from '../lib/chart'
 import { exportPdf, exportPng } from '../lib/export'
-import { buildShareUrl, buildSocialShareUrl, facebookShareUrl, xIntentUrl } from '../lib/share'
+import { blueskyIntentUrl, buildShareUrl, buildSocialShareUrl, facebookShareUrl, xIntentUrl } from '../lib/share'
 
 type Props = { chart: Chart }
 
 type Status = { kind: 'info' | 'error'; text: string } | null
 
-/** 画像・PDF の書き出し、共有リンク、X・Facebook への投稿 */
+/** 画像・PDF の書き出し、共有リンク、X・Bluesky・Facebook への投稿 */
 export function ActionBar({ chart }: Props) {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<Status>(null)
@@ -67,6 +67,7 @@ export function ActionBar({ chart }: Props) {
           共有リンクをコピー
         </button>
         <SnsLink label="Xでポスト" href={socialUrl && xIntentUrl(socialUrl)} />
+        <SnsLink label="Blueskyでポスト" href={socialUrl && blueskyIntentUrl(socialUrl)} />
         <SnsLink label="Facebookでシェア" href={socialUrl && facebookShareUrl(socialUrl)} />
       </div>
       {status && (
