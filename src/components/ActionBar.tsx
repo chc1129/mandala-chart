@@ -1,17 +1,34 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Chart } from '../lib/chart'
 import { exportPdf, exportPng } from '../lib/export'
-import { buildShareUrl } from '../lib/share'
+import { buildShareUrl, buildSocialShareUrl, facebookShareUrl, xIntentUrl } from '../lib/share'
 
 type Props = { chart: Chart }
 
 type Status = { kind: 'info' | 'error'; text: string } | null
 
-/** 画像・PDF の書き出しと共有リンク */
+/** 画像・PDF の書き出し、共有リンク、X・Facebook への投稿 */
 export function ActionBar({ chart }: Props) {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<Status>(null)
   const [shareUrl, setShareUrl] = useState<string | null>(null)
+  // SNS 投稿用リンクは先に作っておく（クリック後に非同期処理を挟むとポップアップがブロックされるため）
+  const [socialUrl, setSocialUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    buildSocialShareUrl(chart, location.origin + location.pathname).then(
+      (url) => {
+        if (!cancelled) setSocialUrl(url)
+      },
+      () => {
+        if (!cancelled) setSocialUrl(null)
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [chart])
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -49,6 +66,8 @@ export function ActionBar({ chart }: Props) {
         <button type="button" disabled={busy} onClick={() => run(share)}>
           共有リンクをコピー
         </button>
+        <SnsLink label="Xでポスト" href={socialUrl && xIntentUrl(socialUrl)} />
+        <SnsLink label="Facebookでシェア" href={socialUrl && facebookShareUrl(socialUrl)} />
       </div>
       {status && (
         <p className={status.kind === 'error' ? 'action-status is-error' : 'action-status'} role="status">
@@ -65,5 +84,20 @@ export function ActionBar({ chart }: Props) {
         />
       )}
     </div>
+  )
+}
+
+function SnsLink({ label, href }: { label: string; href: string | null }) {
+  if (!href) {
+    return (
+      <button type="button" disabled>
+        {label}
+      </button>
+    )
+  }
+  return (
+    <a className="sns-link" href={href} target="_blank" rel="noopener noreferrer">
+      {label}
+    </a>
   )
 }
