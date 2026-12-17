@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ActionBar } from './components/ActionBar'
 import { BlockNavigator } from './components/BlockNavigator'
 import { GoogleTasksPanel } from './components/GoogleTasksPanel'
 import { ColorPalette } from './components/ColorPalette'
 import { MandalaGrid, type CellPos } from './components/MandalaGrid'
 import { HistoryButtons } from './components/HistoryButtons'
-import { createEmptyChart, getColor, resolveCell, setCell, setColor, type Chart } from './lib/chart'
+import {
+  createEmptyChart,
+  getColor,
+  neighborCell,
+  resolveCell,
+  setCell,
+  setColor,
+  type Chart,
+  type Direction,
+} from './lib/chart'
 import { canRedo, canUndo, createHistory, historyShortcut, record, redo, undo, type History } from './lib/history'
 import { decodeChart, isEmptyChart, readShareToken, stripShareToken } from './lib/share'
 import { loadChart, saveChart } from './lib/storage'
@@ -97,6 +107,20 @@ export default function App() {
 
   const currentColor = selected ? getColor(chart, selected.block, selected.cell) : null
 
+  /** 矢印キーでとなりのマスへ移る。1 ブロック拡大表示では、となりのブロックに表示を切り替える */
+  function moveFrom(block: number, cell: number, dir: Direction) {
+    const next = neighborCell(block, cell, dir)
+    if (!next) return
+    const [nb, nc] = next
+    if (focusBlock !== null && focusBlock !== nb) flushSync(() => setFocusBlock(nb))
+    const el = document.querySelector<HTMLTextAreaElement>(`.cell[data-block="${nb}"][data-cell="${nc}"]`)
+    if (!el) return
+    el.focus()
+    // 右・下へ移ったらカーソルを先頭に、左・上へ移ったら末尾に置く
+    const pos = dir === 'right' || dir === 'down' ? 0 : el.value.length
+    el.setSelectionRange(pos, pos)
+  }
+
   function clearAll() {
     if (window.confirm('すべてのマスの文字と色を消去します。よろしいですか？（「元に戻す」で戻せます）')) {
       update(createEmptyChart())
@@ -135,6 +159,7 @@ export default function App() {
           focusBlock={focusBlock}
           selected={selected}
           onSelect={setSelected}
+          onMove={moveFrom}
           onCellChange={(b, c, v) => update(setCell(chart, b, c, v), `cell:${resolveCell(b, c).join('-')}`)}
         />
       </main>

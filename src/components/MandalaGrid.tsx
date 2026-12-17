@@ -1,4 +1,4 @@
-import { CENTER, INDICES, getCell, getColor, resolveCell, type Chart } from '../lib/chart'
+import { CENTER, INDICES, getCell, getColor, resolveCell, type Chart, type Direction } from '../lib/chart'
 import { Cell } from './Cell'
 
 export type CellPos = { block: number; cell: number }
@@ -10,6 +10,8 @@ type Props = {
   focusBlock: number | null
   selected: CellPos | null
   onSelect: (pos: CellPos) => void
+  /** 矢印キーでマス (block, cell) から dir の方向へ移る */
+  onMove: (block: number, cell: number, dir: Direction) => void
 }
 
 function samePlace(a: CellPos | null, block: number, cell: number): boolean {
@@ -19,7 +21,7 @@ function samePlace(a: CellPos | null, block: number, cell: number): boolean {
   return ab === bb && ac === bc
 }
 
-export function MandalaGrid({ chart, onCellChange, focusBlock, selected, onSelect }: Props) {
+export function MandalaGrid({ chart, onCellChange, focusBlock, selected, onSelect, onMove }: Props) {
   const blocks = focusBlock === null ? INDICES : [focusBlock]
   return (
     <div className={focusBlock === null ? 'grid grid--all' : 'grid grid--focus'}>
@@ -35,6 +37,7 @@ export function MandalaGrid({ chart, onCellChange, focusBlock, selected, onSelec
               selected={samePlace(selected, block, cell)}
               onChange={(v) => onCellChange(block, cell, v)}
               onSelect={() => onSelect({ block, cell })}
+              onMove={(dir) => onMove(block, cell, dir)}
             />
           ))}
         </div>

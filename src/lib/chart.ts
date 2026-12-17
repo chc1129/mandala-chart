@@ -98,3 +98,31 @@ export function placeholderFor(block: number, cell: number): string {
 export function elementNumber(position: number): number {
   return position < CENTER ? position + 1 : position
 }
+
+export type Direction = 'up' | 'down' | 'left' | 'right'
+
+const DELTA: Record<Direction, [number, number]> = {
+  up: [-1, 0],
+  down: [1, 0],
+  left: [0, -1],
+  right: [0, 1],
+}
+
+/** 9×9 全体で見たときの行・列（0〜8） */
+export function toRowCol(block: number, cell: number): [number, number] {
+  return [Math.floor(block / 3) * 3 + Math.floor(cell / 3), (block % 3) * 3 + (cell % 3)]
+}
+
+export function fromRowCol(row: number, col: number): [number, number] {
+  return [Math.floor(row / 3) * 3 + Math.floor(col / 3), (row % 3) * 3 + (col % 3)]
+}
+
+/** となりのマス（ブロックをまたいでもよい）。チャートの端なら null */
+export function neighborCell(block: number, cell: number, dir: Direction): [number, number] | null {
+  const [row, col] = toRowCol(block, cell)
+  const [dr, dc] = DELTA[dir]
+  const r = row + dr
+  const c = col + dc
+  if (r < 0 || r > 8 || c < 0 || c > 8) return null
+  return fromRowCol(r, c)
+}

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
-import { cellRole, placeholderFor } from '../lib/chart'
+import { cellRole, placeholderFor, type Direction } from '../lib/chart'
 import { fitFontSize } from '../lib/fit'
+import { arrowMove } from '../lib/keys'
 
 type Props = {
   block: number
@@ -10,6 +11,8 @@ type Props = {
   selected: boolean
   onChange: (value: string) => void
   onSelect: () => void
+  /** 矢印キーでとなりのマスへ移るとき */
+  onMove: (dir: Direction) => void
 }
 
 /**
@@ -42,7 +45,7 @@ function useFitText(ref: React.RefObject<HTMLTextAreaElement | null>, value: str
   }, [ref, value])
 }
 
-export function Cell({ block, cell, value, color, selected, onChange, onSelect }: Props) {
+export function Cell({ block, cell, value, color, selected, onChange, onSelect, onMove }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useFitText(ref, value)
   const role = cellRole(block, cell)
@@ -51,6 +54,8 @@ export function Cell({ block, cell, value, color, selected, onChange, onSelect }
     <textarea
       ref={ref}
       className={className}
+      data-block={block}
+      data-cell={cell}
       style={color ? { backgroundColor: color } : undefined}
       value={value}
       placeholder={placeholderFor(block, cell)}
@@ -60,6 +65,13 @@ export function Cell({ block, cell, value, color, selected, onChange, onSelect }
       rows={1}
       onChange={(e) => onChange(e.target.value)}
       onFocus={onSelect}
+      onKeyDown={(e) => {
+        const el = e.currentTarget
+        const dir = arrowMove(e.nativeEvent, el.value, el.selectionStart, el.selectionEnd)
+        if (!dir) return
+        e.preventDefault()
+        onMove(dir)
+      }}
       onBlur={(e) => {
         e.currentTarget.scrollTop = 0
       }}
