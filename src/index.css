@@ -131,6 +131,29 @@ body {
   cursor: default;
 }
 
+/* ---- 元に戻す・やり直し ---- */
+.history {
+  display: flex;
+  gap: 6px;
+}
+
+.history button {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.history button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* ---- 書き出し・共有 ---- */
 .actions {
   padding: 0 4px 12px;
