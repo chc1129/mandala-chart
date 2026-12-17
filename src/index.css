@@ -261,6 +261,17 @@ body {
   padding: 8px;
 }
 
+/* 縮めても収まらない文字: 入力中はスクロールで全文を見られる。入力していないときは下端に影を付けて続きがあることを示す */
+.cell[data-overflow]:focus {
+  overflow-y: auto;
+  align-content: start;
+}
+
+.cell[data-overflow]:not(:focus) {
+  align-content: start;
+  box-shadow: inset 0 -10px 8px -6px rgba(31, 41, 55, 0.35);
+}
+
 .cell::placeholder {
   color: #b8bec8;
 }
