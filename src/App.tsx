@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ActionBar } from './components/ActionBar'
 import { BlockNavigator } from './components/BlockNavigator'
+import { GoogleTasksPanel } from './components/GoogleTasksPanel'
 import { ColorPalette } from './components/ColorPalette'
 import { MandalaGrid, type CellPos } from './components/MandalaGrid'
 import { createEmptyChart, getColor, setCell, setColor, type Chart } from './lib/chart'
@@ -72,6 +73,7 @@ export default function App() {
         />
       </div>
       <ActionBar chart={chart} />
+      <GoogleTasksPanel chart={chart} />
       <main>
         <MandalaGrid
           chart={chart}
