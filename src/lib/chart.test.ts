@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cellRole, createEmptyChart, getCell, getColor, placeholderFor, setCell, setColor } from './chart.ts'
+import {
+  cellRole,
+  createEmptyChart,
+  fromRowCol,
+  getCell,
+  getColor,
+  neighborCell,
+  placeholderFor,
+  setCell,
+  setColor,
+  toRowCol,
+} from './chart.ts'
 
 test('中央ブロックの要素は外側ブロックの中央マスに連動する', () => {
   let chart = createEmptyChart()
@@ -42,4 +53,24 @@ test('連動するマスは背景色も共有する', () => {
   chart = setColor(chart, 0, 0, '#d9f2d0')
   assert.equal(getColor(chart, 0, 0), '#d9f2d0')
   assert.equal(getColor(chart, 4, 0), '')
+})
+
+test('となりのマス: ブロックの中とブロックをまたぐ移動', () => {
+  assert.deepEqual(neighborCell(0, 0, 'right'), [0, 1])
+  assert.deepEqual(neighborCell(0, 2, 'right'), [1, 0])
+  assert.deepEqual(neighborCell(0, 6, 'down'), [3, 0])
+  assert.deepEqual(neighborCell(4, 4, 'up'), [4, 1])
+  assert.deepEqual(neighborCell(4, 3, 'left'), [3, 5])
+  assert.deepEqual(neighborCell(8, 8, 'up'), [8, 5])
+})
+
+test('となりのマス: チャートの端では null', () => {
+  assert.equal(neighborCell(0, 0, 'up'), null)
+  assert.equal(neighborCell(0, 0, 'left'), null)
+  assert.equal(neighborCell(8, 8, 'down'), null)
+  assert.equal(neighborCell(2, 5, 'right'), null)
+})
+
+test('行・列との変換は元に戻る', () => {
+  for (let b = 0; b < 9; b++) for (let c = 0; c < 9; c++) assert.deepEqual(fromRowCol(...toRowCol(b, c)), [b, c])
 })
