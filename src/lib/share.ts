@@ -45,19 +45,8 @@ export async function buildShareUrl(chart: Chart, base: string): Promise<string>
   return url.toString()
 }
 
-/** SNS 投稿用リンクでチャートを入れるクエリパラメータ名 */
+/** 以前の SNS 投稿用リンクでチャートを入れていたクエリパラメータ名（既存リンクを開けるよう読み込みだけ残す） */
 export const SHARE_QUERY = 'c'
-
-/**
- * SNS 投稿用の共有 URL。SNS 側で # 以降が落とされることがあるため、
- * チャートは ?c= に入れる（公開投稿なのでサーバーに届いても問題ない）
- */
-export async function buildSocialShareUrl(chart: Chart, base: string): Promise<string> {
-  const url = new URL(base)
-  url.hash = ''
-  url.searchParams.set(SHARE_QUERY, await encodeChart(chart))
-  return url.toString()
-}
 
 /** 現在の URL から共有トークンを取り出す（# と ?c= の両方に対応） */
 export function readShareToken(href: string): string | null {
@@ -73,30 +62,6 @@ export function stripShareToken(href: string): string {
   url.hash = ''
   url.searchParams.delete(SHARE_QUERY)
   return url.pathname + url.search
-}
-
-export const SHARE_TEXT = 'マンダラチャートを作りました'
-
-/** X（旧 Twitter）の投稿画面を開く URL */
-export function xIntentUrl(shareUrl: string, text = SHARE_TEXT): string {
-  const url = new URL('https://x.com/intent/post')
-  url.searchParams.set('text', text)
-  url.searchParams.set('url', shareUrl)
-  return url.toString()
-}
-
-/** Bluesky の投稿画面を開く URL（本文にリンクを含める） */
-export function blueskyIntentUrl(shareUrl: string, text = SHARE_TEXT): string {
-  const url = new URL('https://bsky.app/intent/compose')
-  url.searchParams.set('text', `${text}\n${shareUrl}`)
-  return url.toString()
-}
-
-/** Facebook のシェア画面を開く URL */
-export function facebookShareUrl(shareUrl: string): string {
-  const url = new URL('https://www.facebook.com/sharer/sharer.php')
-  url.searchParams.set('u', shareUrl)
-  return url.toString()
 }
 
 export function isEmptyChart(chart: Chart): boolean {

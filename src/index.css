@@ -142,8 +142,7 @@ body {
   gap: 8px;
 }
 
-.action-buttons button,
-.action-buttons .sns-link {
+.action-buttons button {
   font: inherit;
   font-size: 0.875rem;
   padding: 8px 14px;
@@ -152,11 +151,6 @@ body {
   background: #fff;
   color: var(--accent);
   cursor: pointer;
-}
-
-.action-buttons .sns-link {
-  text-decoration: none;
-  display: inline-block;
 }
 
 .action-buttons button:disabled {

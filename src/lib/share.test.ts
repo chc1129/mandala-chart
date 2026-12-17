@@ -2,16 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createEmptyChart, getCell, getColor, setCell, setColor } from './chart.ts'
 import {
-  blueskyIntentUrl,
   buildShareUrl,
-  buildSocialShareUrl,
   decodeChart,
   encodeChart,
-  facebookShareUrl,
   isEmptyChart,
   readShareToken,
   stripShareToken,
-  xIntentUrl,
 } from './share.ts'
 import { wrapText } from './render.ts'
 
@@ -52,12 +48,9 @@ test('wrapText は 1 文字ずつ折り返し、改行を保つ', () => {
   assert.deepEqual(wrapText('ab\ncd', 5, measure), ['ab', 'cd'])
 })
 
-test('SNS 用の共有 URL は ?c= に内容を持ち、読み戻せる', async () => {
+test('?c= に入った共有トークンも読み戻せる', async () => {
   const chart = setCell(createEmptyChart(), 4, 4, '目標')
-  const url = await buildSocialShareUrl(chart, 'https://example.com/mandala-chart/?x=1#old')
-  const parsed = new URL(url)
-  assert.equal(parsed.hash, '')
-  assert.equal(parsed.searchParams.get('x'), '1')
+  const url = `https://example.com/mandala-chart/?x=1&c=${await encodeChart(chart)}`
   const token = readShareToken(url)
   assert.ok(token?.startsWith('c1.'))
   const back = await decodeChart(token!)
@@ -68,18 +61,4 @@ test('SNS 用の共有 URL は ?c= に内容を持ち、読み戻せる', async 
 test('readShareToken は # を優先し、無ければ null', () => {
   assert.equal(readShareToken('https://e.com/?c=c1.a#c1.b'), 'c1.b')
   assert.equal(readShareToken('https://e.com/'), null)
-})
-
-test('X・Bluesky・Facebook の投稿 URL', () => {
-  const share = 'https://example.com/m/?c=c1.abc'
-  const x = new URL(xIntentUrl(share))
-  assert.equal(x.origin + x.pathname, 'https://x.com/intent/post')
-  assert.equal(x.searchParams.get('url'), share)
-  assert.ok(x.searchParams.get('text'))
-  const bs = new URL(blueskyIntentUrl(share))
-  assert.equal(bs.origin + bs.pathname, 'https://bsky.app/intent/compose')
-  assert.ok(bs.searchParams.get('text')?.endsWith('\n' + share))
-  const fb = new URL(facebookShareUrl(share))
-  assert.equal(fb.origin + fb.pathname, 'https://www.facebook.com/sharer/sharer.php')
-  assert.equal(fb.searchParams.get('u'), share)
 })
