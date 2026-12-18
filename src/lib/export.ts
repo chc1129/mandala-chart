@@ -1,4 +1,5 @@
 import type { Chart } from './chart.ts'
+import { buildBackup } from './backup.ts'
 import { renderChart } from './render.ts'
 
 function fileBase(): string {
@@ -34,4 +35,12 @@ export async function exportPdf(chart: Chart): Promise<void> {
   const side = pageW - 20
   pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 10, 20, side, side)
   pdf.save(`${fileBase()}.pdf`)
+}
+
+/** 入力内容と色を JSON ファイルに書き出す（バックアップ用。「JSONを読み込む」で戻せる） */
+export function exportJson(chart: Chart): void {
+  const blob = new Blob([buildBackup(chart)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  download(url, `${fileBase()}.json`)
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

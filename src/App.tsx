@@ -105,6 +105,19 @@ export default function App() {
     }
   }
 
+  /** JSON から読み込んだチャートで置き換える（「元に戻す」で戻せる） */
+  function importChart(next: Chart): boolean {
+    if (
+      !isEmptyChart(chart) &&
+      !window.confirm('読み込んだチャートで今の内容を置き換えます。よろしいですか？（「元に戻す」で戻せます）')
+    ) {
+      return false
+    }
+    update(next)
+    setSelected(null)
+    return true
+  }
+
   return (
     <div className="app">
       <header className="header">
@@ -131,7 +144,7 @@ export default function App() {
           }}
         />
       </div>
-      <ActionBar chart={chart} />
+      <ActionBar chart={chart} onImport={importChart} />
       <GoogleTasksPanel chart={chart} />
       <main>
         <MandalaGrid
