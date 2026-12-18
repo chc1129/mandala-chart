@@ -7,10 +7,34 @@
   --goal-bg: #fff4d6;
   --element-bg: #e8eef8;
   --accent: #2b4c7e;
+  --on-accent: #fff;
+  --surface: #fff;
+  --placeholder: #b8bec8;
+  --danger: #b42318;
+  --overflow-shadow: var(--overflow-shadow);
+  color-scheme: light;
   font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
+}
+
+/* ---- ダークモード ---- */
+:root[data-theme='dark'] {
+  --ink: #e5e7eb;
+  --muted: #9ca3af;
+  --line: #3b4554;
+  --line-strong: #8592a6;
+  --bg: #111827;
+  --goal-bg: #4a3a12;
+  --element-bg: #1f3352;
+  --accent: #8fb3ec;
+  --on-accent: #0f1a2e;
+  --surface: #1f2937;
+  --placeholder: #6b7585;
+  --danger: #f97066;
+  --overflow-shadow: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
 }
 
 * {
@@ -31,9 +55,45 @@ body {
   padding: 0 4px;
 }
 
+.header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
 .header h1 {
   font-size: 1.4rem;
-  margin: 0 0 4px;
+  margin: 0;
+}
+
+/* ---- テーマ切り替え ---- */
+.theme-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.theme-switch button {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.theme-switch button + button {
+  border-left: 1px solid var(--line);
+}
+
+.theme-switch .is-active {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .lead {
@@ -62,14 +122,14 @@ body {
   font: inherit;
   cursor: pointer;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
 }
 
 .navigator .is-active {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .nav-all {
@@ -143,7 +203,7 @@ body {
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
@@ -171,7 +231,7 @@ body {
   padding: 8px 14px;
   border: 1px solid var(--accent);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
   color: var(--accent);
   cursor: pointer;
 }
@@ -188,7 +248,7 @@ body {
 }
 
 .action-status.is-error {
-  color: #b42318;
+  color: var(--danger);
 }
 
 .share-url {
@@ -200,7 +260,7 @@ body {
   font-size: 0.75rem;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
   color: var(--muted);
 }
 
@@ -246,7 +306,7 @@ body {
   padding: 4px;
   resize: none;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-size: clamp(8px, 1.6vw, 14px);
@@ -269,11 +329,20 @@ body {
 
 .cell[data-overflow]:not(:focus) {
   align-content: start;
-  box-shadow: inset 0 -10px 8px -6px rgba(31, 41, 55, 0.35);
+  box-shadow: inset 0 -10px 8px -6px var(--overflow-shadow);
 }
 
 .cell::placeholder {
-  color: #b8bec8;
+  color: var(--placeholder);
+}
+
+/* 自分で色を付けたマスは明るい色なので、ダークモードでも文字は濃い色にする */
+.cell.has-color {
+  color: #1f2937;
+}
+
+.cell.has-color::placeholder {
+  color: #8b93a1;
 }
 
 .cell:focus {
@@ -312,7 +381,7 @@ body {
 }
 
 .save-status.is-error {
-  color: #b42318;
+  color: var(--danger);
 }
 
 .clear-button {
@@ -320,8 +389,8 @@ body {
   padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
-  color: #b42318;
+  background: var(--surface);
+  color: var(--danger);
   cursor: pointer;
 }
 
@@ -354,7 +423,7 @@ body {
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   font-size: 0.875rem;
 }
 
@@ -365,7 +434,7 @@ body {
 }
 
 .tasks-note.is-error {
-  color: #b42318;
+  color: var(--danger);
 }
 
 .tasks-bulk {
@@ -380,7 +449,7 @@ body {
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   cursor: pointer;
 }
