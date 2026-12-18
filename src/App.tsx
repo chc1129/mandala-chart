@@ -5,6 +5,7 @@ import { GoogleTasksPanel } from './components/GoogleTasksPanel'
 import { ColorPalette } from './components/ColorPalette'
 import { MandalaGrid, type CellPos } from './components/MandalaGrid'
 import { HistoryButtons } from './components/HistoryButtons'
+import { ThemeSwitch } from './components/ThemeSwitch'
 import { createEmptyChart, getColor, resolveCell, setCell, setColor, type Chart } from './lib/chart'
 import { canRedo, canUndo, createHistory, historyShortcut, record, redo, undo, type History } from './lib/history'
 import { decodeChart, isEmptyChart, readShareToken, stripShareToken } from './lib/share'
@@ -107,7 +108,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>マンダラチャート</h1>
+        <div className="header-top">
+          <h1>マンダラチャート</h1>
+          <ThemeSwitch />
+        </div>
         <p className="lead">
           中央に目標、その周りに8つの要素、外側の各ブロックに要素ごとの行動を書き込みます。
         </p>

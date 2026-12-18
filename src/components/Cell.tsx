@@ -46,7 +46,7 @@ export function Cell({ block, cell, value, color, selected, onChange, onSelect }
   const ref = useRef<HTMLTextAreaElement>(null)
   useFitText(ref, value)
   const role = cellRole(block, cell)
-  const className = ['cell', `cell--${role}`, selected ? 'is-selected' : ''].filter(Boolean).join(' ')
+  const className = ['cell', `cell--${role}`, selected ? 'is-selected' : '', color ? 'has-color' : ''].filter(Boolean).join(' ')
   return (
     <textarea
       ref={ref}

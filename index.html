@@ -6,7 +6,17 @@
     <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon-32.png" />
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2b4c7e" />
     <title>マンダラチャート</title>
+    <script>
+      // 描画前にテーマを当てて、ダークモードで一瞬白く光るのを防ぐ（src/lib/theme.ts と同じ規則）
+      try {
+        var pref = localStorage.getItem('mandala-chart:theme')
+        var dark = pref === 'dark' || (pref !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#111827' : '#2b4c7e'
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
