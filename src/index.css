@@ -518,3 +518,86 @@ body {
   align-items: center;
   gap: 6px;
 }
+
+/* ---- チャートの切り替え ---- */
+.charts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+  margin: 0 4px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.charts-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  flex: 1 1 360px;
+}
+
+.charts-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.charts-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.charts select,
+.charts input {
+  font: inherit;
+  font-size: 0.9rem;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.charts input::placeholder {
+  color: var(--placeholder);
+}
+
+.charts-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.charts-buttons button {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 7px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--accent);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.charts-buttons button:first-child {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.charts-buttons .charts-delete {
+  border-color: var(--line);
+  color: var(--danger);
+}
+
+.charts-notice {
+  margin: -4px 4px 12px;
+  font-size: 0.8rem;
+  color: var(--accent);
+}

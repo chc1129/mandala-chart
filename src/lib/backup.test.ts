@@ -45,3 +45,12 @@ test('関係ない JSON や壊れたファイルは読み込まない', () => {
   const newer = parseBackup(JSON.stringify({ format: BACKUP_FORMAT, version: 99, cells: [] }))
   assert.ok(!newer.ok && newer.error.includes('新しい形式'))
 })
+
+test('チャートの名前もバックアップに入り、読み込める', () => {
+  const chart = setCell(createEmptyChart(), 4, 4, '目標')
+  const named = parseBackup(buildBackup(chart, new Date(), '2027年の目標'))
+  assert.ok(named.ok && named.name === '2027年の目標')
+  const unnamed = parseBackup(buildBackup(chart))
+  assert.ok(unnamed.ok && unnamed.name === '')
+  assert.equal('name' in JSON.parse(buildBackup(chart)), false)
+})

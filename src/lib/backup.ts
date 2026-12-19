@@ -6,13 +6,14 @@ export const BACKUP_FORMAT = 'mandala-chart'
 export const BACKUP_VERSION = 1
 
 /** チャートをバックアップ用の JSON 文字列にする（人が読めるよう整形する） */
-export function buildBackup(chart: Chart, now: Date = new Date()): string {
+export function buildBackup(chart: Chart, now: Date = new Date(), name: string = ''): string {
   return (
     JSON.stringify(
       {
         format: BACKUP_FORMAT,
         version: BACKUP_VERSION,
         exportedAt: now.toISOString(),
+        ...(name ? { name } : {}),
         cells: chart.cells,
         colors: chart.colors,
       },
@@ -22,7 +23,7 @@ export function buildBackup(chart: Chart, now: Date = new Date()): string {
   )
 }
 
-export type BackupResult = { ok: true; chart: Chart } | { ok: false; error: string }
+export type BackupResult = { ok: true; chart: Chart; /** チャートの名前（なければ ''） */ name: string } | { ok: false; error: string }
 
 /**
  * バックアップ JSON を読み込む。
@@ -48,5 +49,9 @@ export function parseBackup(text: string): BackupResult {
   if (!Array.isArray(obj.cells)) {
     return { ok: false, error: 'マンダラチャートのバックアップではありません。' }
   }
-  return { ok: true, chart: parseChart(JSON.stringify({ cells: obj.cells, colors: obj.colors })) }
+  return {
+    ok: true,
+    chart: parseChart(JSON.stringify({ cells: obj.cells, colors: obj.colors })),
+    name: typeof obj.name === 'string' ? obj.name : '',
+  }
 }

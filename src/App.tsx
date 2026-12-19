@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionBar } from './components/ActionBar'
 import { BlockNavigator } from './components/BlockNavigator'
+import { ChartSwitcher } from './components/ChartSwitcher'
 import { GoogleTasksPanel } from './components/GoogleTasksPanel'
 import { ColorPalette } from './components/ColorPalette'
 import { MandalaGrid, type CellPos } from './components/MandalaGrid'
@@ -9,7 +10,21 @@ import { ThemeSwitch } from './components/ThemeSwitch'
 import { createEmptyChart, getColor, resolveCell, setCell, setColor, type Chart } from './lib/chart'
 import { canRedo, canUndo, createHistory, historyShortcut, record, redo, undo, type History } from './lib/history'
 import { decodeChart, isEmptyChart, readShareToken, stripShareToken } from './lib/share'
-import { loadChart, saveChart } from './lib/storage'
+import {
+  LIBRARY_KEY,
+  UNTITLED,
+  addChartEntry,
+  chartTitle,
+  loadChartData,
+  loadLibrary,
+  neighborAfterRemove,
+  readCharts,
+  removeChartEntry,
+  renameChartEntry,
+  saveActiveId,
+  saveChartEntry,
+  type ChartMeta,
+} from './lib/library'
 
 type HistoryAction =
   | { type: 'edit'; chart: Chart; group?: string; at: number }
@@ -35,13 +50,25 @@ function isChartShortcutTarget(target: EventTarget | null): boolean {
 }
 
 export default function App() {
-  const [edits, setEdits] = useState(() => createHistory(loadChart()))
+  const [initial] = useState(() => loadLibrary())
+  const [charts, setCharts] = useState<ChartMeta[]>(initial.charts)
+  const [activeId, setActiveId] = useState(initial.activeId)
+  const activeIdRef = useRef(activeId)
+  const [edits, setEdits] = useState(() => createHistory(loadChartData(initial.activeId)))
   // キー操作など、どの描画のクロージャからでも最新の履歴を読めるようにする
   const editsRef = useRef(edits)
+  // 切り替える前のチャートの編集履歴（戻ってきたときも「元に戻す」が使えるように）
+  const historiesRef = useRef(new Map<string, History<Chart>>())
   const chart = edits.present
   const [focusBlock, setFocusBlock] = useState<number | null>(null)
   const [selected, setSelected] = useState<CellPos | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const activeMeta = charts.find((c) => c.id === activeId) ?? { id: activeId, name: '', goal: '', updatedAt: 0 }
+  const title = chartTitle(activeMeta)
+  /** ファイル名に使う名前（無題なら付けない） */
+  const fileTitle = title === UNTITLED ? '' : title
 
   /** 履歴を進め、内容が変わったらブラウザに保存する */
   const dispatch = useCallback((action: HistoryAction) => {
@@ -50,7 +77,52 @@ export default function App() {
     if (next === prev) return
     editsRef.current = next
     setEdits(next)
-    if (next.present !== prev.present) setSaveFailed(!saveChart(next.present))
+    if (next.present !== prev.present) {
+      const result = saveChartEntry(activeIdRef.current, next.present)
+      setCharts(result.charts)
+      setSaveFailed(!result.ok)
+    }
+  }, [])
+
+  /** 別のチャートを開く（今のチャートの編集履歴は覚えておく） */
+  const openChart = useCallback((id: string, { keepCurrent = true } = {}) => {
+    if (keepCurrent) historiesRef.current.set(activeIdRef.current, editsRef.current)
+    const h = historiesRef.current.get(id) ?? createHistory(loadChartData(id))
+    historiesRef.current.delete(id)
+    editsRef.current = h
+    setEdits(h)
+    activeIdRef.current = id
+    setActiveId(id)
+    saveActiveId(id)
+    setSelected(null)
+    setFocusBlock(null)
+  }, [])
+
+  /** チャートを新しく追加して開く */
+  const addChart = useCallback(
+    (next: Chart, name: string, opts?: { keepCurrent?: boolean }) => {
+      const result = addChartEntry(next, name)
+      setCharts(result.charts)
+      if (!result.ok) setSaveFailed(true)
+      openChart(result.id, opts)
+    },
+    [openChart],
+  )
+
+  // 別のタブでチャートを追加・名前変更・削除したら一覧に反映する
+  useEffect(() => {
+    function onStorage(e: StorageEvent) {
+      if (e.key !== LIBRARY_KEY) return
+      const latest = readCharts()
+      setCharts((prev) => {
+        if (latest.some((c) => c.id === activeIdRef.current)) return latest
+        // 開いているチャートが別のタブで消されても、次に編集したときに一覧へ戻るので表示は残す
+        const mine = prev.find((c) => c.id === activeIdRef.current)
+        return mine ? [...latest, mine] : latest
+      })
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [])
 
   /** チャートを更新する（履歴に残り、ブラウザに自動保存される） */
@@ -83,39 +155,71 @@ export default function App() {
         window.alert('共有リンクの内容を読み取れませんでした。')
         return
       }
-      const local = loadChart()
-      if (
-        isEmptyChart(local) ||
-        window.confirm('共有されたチャートを開きます。今このブラウザにある内容は置き換わります。よろしいですか？')
-      ) {
+      if (isEmptyChart(editsRef.current.present)) {
         dispatch({ type: 'edit', chart: shared, at: Date.now() })
+      } else {
+        // 今のチャートは残したまま、共有されたチャートを新しく追加する
+        addChart(shared, '')
+        setNotice('共有されたチャートを新しいチャートとして追加しました。')
       }
     })
     return () => {
       cancelled = true
     }
-  }, [dispatch])
+  }, [dispatch, addChart])
 
   const currentColor = selected ? getColor(chart, selected.block, selected.cell) : null
 
   function clearAll() {
-    if (window.confirm('すべてのマスの文字と色を消去します。よろしいですか？（「元に戻す」で戻せます）')) {
+    if (window.confirm(`「${title}」のすべてのマスの文字と色を消去します。よろしいですか？（「元に戻す」で戻せます）`)) {
       update(createEmptyChart())
       setSelected(null)
     }
   }
 
-  /** JSON から読み込んだチャートで置き換える（「元に戻す」で戻せる） */
-  function importChart(next: Chart): boolean {
+  /** JSON から読み込んだチャートを開く。今のチャートが空ならそこに入れ、空でなければ新しいチャートとして追加する */
+  function importChart(next: Chart, name: string): 'replaced' | 'added' {
+    if (isEmptyChart(chart)) {
+      update(next)
+      if (name && !activeMeta.name) renameChart(name)
+      setSelected(null)
+      return 'replaced'
+    }
+    addChart(next, name)
+    setNotice('JSON を新しいチャートとして読み込みました。今まで開いていたチャートはそのまま残っています。')
+    return 'added'
+  }
+
+  function renameChart(name: string) {
+    const result = renameChartEntry(activeIdRef.current, name)
+    setCharts(result.charts)
+    if (!result.ok) setSaveFailed(true)
+  }
+
+  function duplicateChart() {
+    addChart(chart, `${title}のコピー`)
+    setNotice(`「${title}」を複製しました。`)
+  }
+
+  function deleteChart() {
     if (
       !isEmptyChart(chart) &&
-      !window.confirm('読み込んだチャートで今の内容を置き換えます。よろしいですか？（「元に戻す」で戻せます）')
+      !window.confirm(`「${title}」を削除します。削除したチャートは元に戻せません。よろしいですか？`)
     ) {
-      return false
+      return
     }
-    update(next)
-    setSelected(null)
-    return true
+    const id = activeIdRef.current
+    const result = removeChartEntry(id)
+    historiesRef.current.delete(id)
+    const nextId = neighborAfterRemove(charts, id, result.charts)
+    if (nextId) {
+      setCharts(result.charts)
+      openChart(nextId, { keepCurrent: false })
+    } else {
+      // 最後の 1 つを消したときは空のチャートを用意する
+      addChart(createEmptyChart(), '', { keepCurrent: false })
+    }
+    setNotice(`「${title}」を削除しました。`)
   }
 
   return (
@@ -129,6 +233,26 @@ export default function App() {
           中央に目標、その周りに8つの要素、外側の各ブロックに要素ごとの行動を書き込みます。
         </p>
       </header>
+      <ChartSwitcher
+        charts={charts}
+        activeId={activeId}
+        onSwitch={(id) => {
+          setNotice(null)
+          openChart(id)
+        }}
+        onCreate={() => {
+          setNotice(null)
+          addChart(createEmptyChart(), '')
+        }}
+        onDuplicate={duplicateChart}
+        onRename={renameChart}
+        onDelete={deleteChart}
+      />
+      {notice && (
+        <p className="charts-notice" role="status">
+          {notice}
+        </p>
+      )}
       <div className="toolbar">
         <BlockNavigator focusBlock={focusBlock} onSelect={setFocusBlock} />
         <HistoryButtons
@@ -144,8 +268,8 @@ export default function App() {
           }}
         />
       </div>
-      <ActionBar chart={chart} onImport={importChart} />
-      <GoogleTasksPanel chart={chart} />
+      <ActionBar key={`actions-${activeId}`} chart={chart} name={activeMeta.name} fileTitle={fileTitle} onImport={importChart} />
+      <GoogleTasksPanel key={`tasks-${activeId}`} chart={chart} />
       <main>
         <MandalaGrid
           chart={chart}
@@ -159,7 +283,7 @@ export default function App() {
         <span className={saveFailed ? 'save-status is-error' : 'save-status'}>
           {saveFailed
             ? 'このブラウザでは自動保存できませんでした'
-            : '入力内容はこのブラウザに自動保存されます'}
+            : '入力内容はチャートごとにこのブラウザへ自動保存されます'}
         </span>
         <button type="button" className="clear-button" onClick={clearAll}>
           すべて消去
