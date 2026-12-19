@@ -20,20 +20,20 @@ export type Chart = {
   cells: string[][]
   /** colors[block][cell] の背景色（'' は役割ごとの既定色） */
   colors: string[][]
-  /** done[block][cell] 行動を達成したか（行動マスでだけ使う） */
-  done: boolean[][]
+  /** progress[block][cell] 行動の進み具合（0〜100 を PROGRESS_STEPS の段階で。行動マスでだけ使う） */
+  progress: number[][]
 }
 
 function emptyGrid(): string[][] {
   return INDICES.map(() => INDICES.map(() => ''))
 }
 
-export function emptyDone(): boolean[][] {
-  return INDICES.map(() => INDICES.map(() => false))
+export function emptyProgress(): number[][] {
+  return INDICES.map(() => INDICES.map(() => 0))
 }
 
 export function createEmptyChart(): Chart {
-  return { cells: emptyGrid(), colors: emptyGrid(), done: emptyDone() }
+  return { cells: emptyGrid(), colors: emptyGrid(), progress: emptyProgress() }
 }
 
 /** 実際に値を保存している位置を返す（外側ブロックの中央マス → 中央ブロックの対応マス）。 */
@@ -51,11 +51,11 @@ export function setCell(chart: Chart, block: number, cell: number, value: string
   const [b, c] = resolveCell(block, cell)
   const cells = chart.cells.map((row) => row.slice())
   cells[b][c] = value
-  // 行動を消したら達成のしるしも外す（あとで別の行動を書いたときに達成のまま残らないように）
-  if (value.trim() === '' && chart.done[b][c]) {
-    const done = chart.done.map((row) => row.slice())
-    done[b][c] = false
-    return { ...chart, cells, done }
+  // 行動を消したら進み具合も戻す（あとで別の行動を書いたときに前の進み具合が残らないように）
+  if (value.trim() === '' && chart.progress[b][c] !== 0) {
+    const progress = chart.progress.map((row) => row.slice())
+    progress[b][c] = 0
+    return { ...chart, cells, progress }
   }
   return { ...chart, cells }
 }
@@ -111,53 +111,98 @@ export function elementNumber(position: number): number {
   return position < CENTER ? position + 1 : position
 }
 
-/** 行動マスの達成。文字が入っていない行動は達成にしない */
-export function isDone(chart: Chart, block: number, cell: number): boolean {
-  if (cellRole(block, cell) !== 'action') return false
-  return chart.done[block][cell] && chart.cells[block][cell].trim() !== ''
+/** 行動の進み具合の段階（%）。0 は未着手、100 は達成 */
+export const PROGRESS_STEPS = [0, 25, 50, 75, 100] as const
+
+export const PROGRESS_LABELS: Record<number, string> = {
+  0: '未着手',
+  25: '着手',
+  50: '半分',
+  75: 'もう少し',
+  100: '達成',
 }
 
-/** 行動マスの達成を切り替える（行動マス以外は何もしない） */
-export function setDone(chart: Chart, block: number, cell: number, value: boolean): Chart {
-  if (cellRole(block, cell) !== 'action' || chart.done[block][cell] === value) return chart
-  const done = chart.done.map((row) => row.slice())
-  done[block][cell] = value
-  return { ...chart, done }
+/** 外から来た値をいちばん近い段階に丸める（数でなければ 0） */
+export function snapProgress(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0
+  const v = Math.min(100, Math.max(0, value))
+  return PROGRESS_STEPS.reduce((best, step) => (Math.abs(step - v) < Math.abs(best - v) ? step : best), 0)
+}
+
+/** 次の段階（達成の次は未着手に戻る） */
+export function nextProgress(value: number): number {
+  const i = PROGRESS_STEPS.indexOf(snapProgress(value) as (typeof PROGRESS_STEPS)[number])
+  return PROGRESS_STEPS[(i + 1) % PROGRESS_STEPS.length]
+}
+
+/** 行動マスの進み具合。文字が入っていない行動や行動マス以外は 0 */
+export function getProgress(chart: Chart, block: number, cell: number): number {
+  if (cellRole(block, cell) !== 'action' || chart.cells[block][cell].trim() === '') return 0
+  return chart.progress[block][cell]
+}
+
+export function isDone(chart: Chart, block: number, cell: number): boolean {
+  return getProgress(chart, block, cell) === 100
+}
+
+/** 行動マスの進み具合を変える（行動マス以外は何もしない） */
+export function setProgress(chart: Chart, block: number, cell: number, value: number): Chart {
+  const v = snapProgress(value)
+  if (cellRole(block, cell) !== 'action' || chart.progress[block][cell] === v) return chart
+  const progress = chart.progress.map((row) => row.slice())
+  progress[block][cell] = v
+  return { ...chart, progress }
 }
 
 export type Progress = {
-  /** 達成した行動の数 */
-  done: number
   /** 文字が入っている行動の数 */
   total: number
+  /** 進み具合の合計（% の合計。total 件すべて達成なら total × 100） */
+  sum: number
+  /** 段階ごとの行動の数（PROGRESS_STEPS と同じ順） */
+  counts: number[]
 }
 
-/** 要素ごとの達成状況（block は外側ブロック番号。文字が入っている行動だけを数える） */
+function emptyProgressSummary(): Progress {
+  return { total: 0, sum: 0, counts: PROGRESS_STEPS.map(() => 0) }
+}
+
+/** 要素ごとの進み具合（block は外側ブロック番号。文字が入っている行動だけを数える） */
 export function blockProgress(chart: Chart, block: number): Progress {
-  let done = 0
-  let total = 0
-  if (block === CENTER) return { done, total }
+  const p = emptyProgressSummary()
+  if (block === CENTER) return p
   for (const cell of INDICES) {
     if (cell === CENTER || chart.cells[block][cell].trim() === '') continue
-    total++
-    if (chart.done[block][cell]) done++
+    const v = chart.progress[block][cell]
+    p.total++
+    p.sum += v
+    p.counts[PROGRESS_STEPS.indexOf(v as (typeof PROGRESS_STEPS)[number])]++
   }
-  return { done, total }
+  return p
 }
 
-/** チャート全体の達成状況 */
+/** チャート全体の進み具合 */
 export function chartProgress(chart: Chart): Progress {
-  let done = 0
-  let total = 0
+  const total = emptyProgressSummary()
   for (const block of INDICES) {
     const p = blockProgress(chart, block)
-    done += p.done
-    total += p.total
+    total.total += p.total
+    total.sum += p.sum
+    p.counts.forEach((n, i) => (total.counts[i] += n))
   }
-  return { done, total }
+  return total
 }
 
-/** 達成率（0〜100 の整数。行動がなければ 0） */
+/** 達成率（行動の進み具合の平均。0〜100 の整数。行動がなければ 0） */
 export function progressPercent(p: Progress): number {
-  return p.total === 0 ? 0 : Math.round((p.done / p.total) * 100)
+  return p.total === 0 ? 0 : Math.round(p.sum / p.total)
+}
+
+/** 進み具合の色（未着手の灰色 → 橙 → 黄 → 黄緑 → 達成の緑） */
+export const PROGRESS_COLORS: Record<number, string> = {
+  0: '#cbd5e1',
+  25: '#f59e0b',
+  50: '#eab308',
+  75: '#84cc16',
+  100: '#16a34a',
 }

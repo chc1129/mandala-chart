@@ -16,7 +16,7 @@ export function buildBackup(chart: Chart, now: Date = new Date(), name: string =
         ...(name ? { name } : {}),
         cells: chart.cells,
         colors: chart.colors,
-        done: chart.done,
+        progress: chart.progress,
       },
       null,
       2,
@@ -52,7 +52,7 @@ export function parseBackup(text: string): BackupResult {
   }
   return {
     ok: true,
-    chart: parseChart(JSON.stringify({ cells: obj.cells, colors: obj.colors, done: obj.done })),
+    chart: parseChart(JSON.stringify({ cells: obj.cells, colors: obj.colors, progress: obj.progress, done: obj.done })),
     name: typeof obj.name === 'string' ? obj.name : '',
   }
 }

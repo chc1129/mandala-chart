@@ -15,6 +15,11 @@
   --done: #15803d;
   --done-ink: #6b7280;
   --progress-track: #e5e7eb;
+  --p0: #cbd5e1;
+  --p25: #f59e0b;
+  --p50: #eab308;
+  --p75: #84cc16;
+  --p100: #16a34a;
   color-scheme: light;
   font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', system-ui, sans-serif;
   color: var(--ink);
@@ -40,6 +45,11 @@
   --done: #4ade80;
   --done-ink: #8b93a1;
   --progress-track: #374151;
+  --p0: #4b5563;
+  --p25: #fbbf24;
+  --p50: #facc15;
+  --p75: #a3e635;
+  --p100: #4ade80;
   color-scheme: dark;
 }
 
@@ -396,7 +406,9 @@ body {
   color: #6b7280;
 }
 
+/* 右上の丸: 進み具合を扇形で表す（押すと次の段階へ） */
 .cell-check {
+  --level: var(--p0);
   position: absolute;
   top: 2px;
   right: 2px;
@@ -406,16 +418,14 @@ body {
   width: clamp(12px, 1.6vw, 18px);
   height: clamp(12px, 1.6vw, 18px);
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--level);
   border-radius: 50%;
-  background: var(--surface);
-  color: transparent;
+  background: conic-gradient(var(--level) var(--p, 0%), var(--surface) 0);
+  color: #fff;
   font-size: clamp(8px, 1.1vw, 12px);
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s;
 }
 
 .grid--focus .cell-check {
@@ -424,31 +434,49 @@ body {
   width: 26px;
   height: 26px;
   font-size: 15px;
-  opacity: 0.6;
+}
+
+.p-0 .cell-check {
+  border-color: var(--line);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.grid--focus .p-0 .cell-check {
+  opacity: 0.7;
 }
 
 .cell-wrap:hover .cell-check,
 .cell-wrap:focus-within .cell-check,
 .cell-check:focus-visible {
   opacity: 1;
-  color: var(--muted);
 }
 
-.cell-check.is-done {
-  opacity: 1;
-  border-color: var(--done);
-  background: var(--done);
-  color: #fff;
-}
+.p-25 .cell-check { --level: var(--p25); }
+.p-50 .cell-check { --level: var(--p50); }
+.p-75 .cell-check { --level: var(--p75); }
+.p-100 .cell-check { --level: var(--p100); }
 
-.cell-wrap:hover .cell-check.is-done,
-.cell-wrap:focus-within .cell-check.is-done {
-  color: #fff;
-}
-
-[data-theme='dark'] .cell-check.is-done {
+[data-theme='dark'] .cell-check {
   color: #0f1a2e;
 }
+
+/* マスの下端の線: 進み具合の長さと色 */
+.cell-meter {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  width: var(--p);
+  height: clamp(2px, 0.4vw, 4px);
+  background: var(--level, var(--p0));
+  pointer-events: none;
+}
+
+.p-25 .cell-meter { --level: var(--p25); }
+.p-50 .cell-meter { --level: var(--p50); }
+.p-75 .cell-meter { --level: var(--p75); }
+.p-100 .cell-meter { --level: var(--p100); }
 
 .cell-badge {
   position: absolute;
@@ -479,90 +507,173 @@ body {
 
 /* ---- 達成率 ---- */
 .progress {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 8px 16px;
-  padding: 0 4px 12px;
+  gap: 12px 24px;
+  padding: 0 4px 16px;
 }
 
-.progress-meters {
+.progress-total {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  flex: 1 1 280px;
+  align-items: center;
+  gap: 16px;
 }
 
-.progress-meter {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-.progress-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 4px;
+.progress-title {
+  margin-bottom: 6px;
   font-size: 0.875rem;
+  font-weight: 700;
 }
 
-.progress-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted);
-}
-
-.progress-value strong {
-  color: var(--done);
-  font-size: 1rem;
-}
-
-.progress-count {
-  margin-left: 6px;
-  color: var(--muted);
+.progress-legend {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: 0.8rem;
+  color: var(--muted);
 }
 
-.progress-bar {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--progress-track);
-  overflow: hidden;
+.progress-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.progress-bar span {
+.legend-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-count {
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.donut {
+  flex: none;
   display: block;
-  height: 100%;
-  background: var(--done);
-  transition: width 0.2s;
 }
 
-.progress-toggle {
+.donut-track {
+  stroke: var(--progress-track);
+}
+
+.donut-text {
+  fill: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-elements {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-element {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
   font: inherit;
-  font-size: 0.875rem;
-  padding: 6px 12px;
-  border: 1px solid var(--done);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--done);
   cursor: pointer;
 }
 
-.progress-toggle.is-done {
-  background: var(--done);
-  color: #fff;
+.progress-element:hover {
+  background: var(--surface);
 }
 
-[data-theme='dark'] .progress-toggle.is-done {
-  color: #0f1a2e;
+.progress-element.is-active {
+  border-color: var(--accent);
+  background: var(--surface);
 }
 
-.progress-toggle:disabled {
-  border-color: var(--line);
+.progress-element-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.progress-picker {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.progress-picker-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.progress-picker-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.progress-picker-buttons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.progress-picker-buttons button.is-active {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  font-weight: 700;
+}
+
+.progress-picker-buttons button:disabled {
   color: var(--muted);
   cursor: default;
+  opacity: 0.6;
+}
+
+.picker-percent {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+@media (max-width: 640px) {
+  .progress {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 900px) {
+  .progress-elements {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
 }
 
 /* ---- フッター ---- */

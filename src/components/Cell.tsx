@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { cellRole, placeholderFor } from '../lib/chart'
+import { PROGRESS_LABELS, cellRole, nextProgress, placeholderFor } from '../lib/chart'
 import { fitFontSize } from '../lib/fit'
 
 type Props = {
@@ -8,13 +8,13 @@ type Props = {
   value: string
   color: string
   selected: boolean
-  /** 行動マスなら達成したか。行動マス以外は null */
-  done: boolean | null
+  /** 行動マスなら進み具合（0〜100）。行動マス以外は null */
+  progress: number | null
   /** 要素・目標マスに出す達成状況（例: 「3/8」）。なければ null */
   badge: string | null
   onChange: (value: string) => void
   onSelect: () => void
-  onToggleDone: () => void
+  onProgress: (value: number) => void
 }
 
 /**
@@ -47,26 +47,32 @@ function useFitText(ref: React.RefObject<HTMLTextAreaElement | null>, value: str
   }, [ref, value])
 }
 
-export function Cell({ block, cell, value, color, selected, done, badge, onChange, onSelect, onToggleDone }: Props) {
+export function Cell({ block, cell, value, color, selected, progress, badge, onChange, onSelect, onProgress }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useFitText(ref, value)
   const role = cellRole(block, cell)
+  const hasText = value.trim() !== ''
+  const level = progress !== null && hasText ? progress : null
+  const done = level === 100
   const className = ['cell', `cell--${role}`, selected ? 'is-selected' : '', color ? 'has-color' : '', done ? 'is-done' : '']
     .filter(Boolean)
     .join(' ')
   const label = `ブロック${block + 1} マス${cell + 1}`
-  const canCheck = done !== null && value.trim() !== ''
+  const stateLabel = level === null ? '' : `${PROGRESS_LABELS[level]}${level > 0 && level < 100 ? ` ${level}%` : ''}`
   return (
-    <div className={['cell-wrap', badge ? 'has-badge' : ''].filter(Boolean).join(' ')}>
+    <div
+      className={['cell-wrap', badge ? 'has-badge' : '', level !== null ? `p-${level}` : ''].filter(Boolean).join(' ')}
+      style={level !== null ? ({ '--p': `${level}%` } as React.CSSProperties) : undefined}
+    >
       <textarea
         ref={ref}
         className={className}
         style={color ? { backgroundColor: color } : undefined}
         value={value}
         placeholder={placeholderFor(block, cell)}
-        aria-label={done ? `${label}（達成）` : label}
+        aria-label={level !== null ? `${label}（${stateLabel}）` : label}
         // マスに収まりきらない長い文字は、マウスを乗せると全文が見られる
-        title={value.trim() ? value : undefined}
+        title={hasText ? value : undefined}
         rows={1}
         onChange={(e) => onChange(e.target.value)}
         onFocus={onSelect}
@@ -74,20 +80,22 @@ export function Cell({ block, cell, value, color, selected, done, badge, onChang
           e.currentTarget.scrollTop = 0
         }}
       />
-      {canCheck && (
-        <button
-          type="button"
-          className={done ? 'cell-check is-done' : 'cell-check'}
-          aria-pressed={done}
-          aria-label={done ? `「${value.trim()}」を未達成に戻す` : `「${value.trim()}」を達成にする`}
-          title={done ? '未達成に戻す' : '達成にする'}
-          onClick={() => {
-            onSelect()
-            onToggleDone()
-          }}
-        >
-          ✓
-        </button>
+      {level !== null && (
+        <>
+          <button
+            type="button"
+            className="cell-check"
+            aria-label={`「${value.trim()}」の進み具合: ${stateLabel}。押すと「${PROGRESS_LABELS[nextProgress(level)]}」にする`}
+            title={`${stateLabel}（押すと「${PROGRESS_LABELS[nextProgress(level)]}」）`}
+            onClick={() => {
+              onSelect()
+              onProgress(nextProgress(level))
+            }}
+          >
+            {done ? '✓' : ''}
+          </button>
+          {level > 0 && <span className="cell-meter" aria-hidden="true" />}
+        </>
       )}
       {badge && (
         <span className="cell-badge" aria-hidden="true">

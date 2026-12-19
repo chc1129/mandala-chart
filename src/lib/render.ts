@@ -1,4 +1,16 @@
-import { CENTER, INDICES, blockProgress, cellRole, chartProgress, getCell, getColor, isDone, progressPercent, type Chart } from './chart.ts'
+import {
+  CENTER,
+  INDICES,
+  PROGRESS_COLORS,
+  blockProgress,
+  cellRole,
+  chartProgress,
+  getCell,
+  getColor,
+  getProgress,
+  progressPercent,
+  type Chart,
+} from './chart.ts'
 
 const ROLE_BG = { goal: '#fff4d6', element: '#e8eef8', action: '#ffffff' } as const
 const DONE = '#15803d'
@@ -52,14 +64,15 @@ export function renderChart(chart: Chart, size = 1800): HTMLCanvasElement {
 
       const text = getCell(chart, block, cell).trim()
       const badge = badgeText(chart, block, cell)
-      const done = isDone(chart, block, cell)
+      const level = getProgress(chart, block, cell)
+      const done = level === 100
       if (text) {
         drawCellText(ctx, text, x, y, cellSize, role === 'action' ? 400 : role === 'element' ? 600 : 700, {
           done,
           bottomSpace: badge ? cellSize * 0.14 : 0,
         })
       }
-      if (done) drawCheck(ctx, x, y, cellSize)
+      if (level > 0) drawProgress(ctx, x, y, cellSize, level)
       if (badge) {
         ctx.fillStyle = DONE
         ctx.font = `700 ${cellSize * 0.1}px ${FONT}`
@@ -102,18 +115,33 @@ function badgeText(chart: Chart, block: number, cell: number): string | null {
   if (role === 'action') return null
   const p = role === 'goal' ? chartProgress(chart) : blockProgress(chart, block === CENTER ? cell : block)
   if (!p.total) return null
-  return role === 'goal' ? `達成率 ${progressPercent(p)}%` : `${p.done}/${p.total}`
+  return role === 'goal' ? `達成率 ${progressPercent(p)}%` : `${progressPercent(p)}%`
 }
 
-/** 達成した行動マスの右上に緑の丸とチェックを描く */
-function drawCheck(ctx: CanvasRenderingContext2D, x: number, y: number, cellSize: number) {
+/** 行動マスの右上に進み具合の扇形（達成ならチェック）を、下端に進み具合の線を描く */
+function drawProgress(ctx: CanvasRenderingContext2D, x: number, y: number, cellSize: number, level: number) {
+  const color = PROGRESS_COLORS[level]
   const r = cellSize * 0.08
   const cx = x + cellSize - r - cellSize * 0.04
   const cy = y + r + cellSize * 0.04
-  ctx.fillStyle = DONE
+  ctx.fillStyle = '#ffffff'
   ctx.beginPath()
   ctx.arc(cx, cy, r, 0, Math.PI * 2)
   ctx.fill()
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.moveTo(cx, cy)
+  ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * level) / 100)
+  ctx.closePath()
+  ctx.fill()
+  ctx.strokeStyle = color
+  ctx.lineWidth = Math.max(1, r * 0.12)
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.stroke()
+  // 下端の線
+  ctx.fillRect(x, y + cellSize - cellSize * 0.03, (cellSize * level) / 100, cellSize * 0.03)
+  if (level < 100) return
   ctx.strokeStyle = '#ffffff'
   ctx.lineWidth = r * 0.32
   ctx.lineCap = 'round'

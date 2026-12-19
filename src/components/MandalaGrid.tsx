@@ -6,7 +6,7 @@ import {
   chartProgress,
   getCell,
   getColor,
-  isDone,
+  getProgress,
   progressPercent,
   resolveCell,
   type Chart,
@@ -18,7 +18,7 @@ export type CellPos = { block: number; cell: number }
 type Props = {
   chart: Chart
   onCellChange: (block: number, cell: number, value: string) => void
-  onToggleDone: (block: number, cell: number) => void
+  onProgress: (block: number, cell: number, value: number) => void
   /** 指定すると、そのブロックだけを大きく表示する */
   focusBlock: number | null
   selected: CellPos | null
@@ -32,7 +32,7 @@ function samePlace(a: CellPos | null, block: number, cell: number): boolean {
   return ab === bb && ac === bc
 }
 
-/** 要素マスには「達成数/行動数」、目標マスには全体の達成率を出す（行動がまだなければ出さない） */
+/** 要素マスにはその要素の達成率、目標マスには全体の達成率を出す（行動がまだなければ出さない） */
 function badgeFor(chart: Chart, block: number, cell: number): string | null {
   const role = cellRole(block, cell)
   if (role === 'goal') {
@@ -41,12 +41,12 @@ function badgeFor(chart: Chart, block: number, cell: number): string | null {
   }
   if (role === 'element') {
     const p = blockProgress(chart, block === CENTER ? cell : block)
-    return p.total ? `${p.done}/${p.total}` : null
+    return p.total ? `${progressPercent(p)}%` : null
   }
   return null
 }
 
-export function MandalaGrid({ chart, onCellChange, onToggleDone, focusBlock, selected, onSelect }: Props) {
+export function MandalaGrid({ chart, onCellChange, onProgress, focusBlock, selected, onSelect }: Props) {
   const blocks = focusBlock === null ? INDICES : [focusBlock]
   return (
     <div className={focusBlock === null ? 'grid grid--all' : 'grid grid--focus'}>
@@ -60,11 +60,11 @@ export function MandalaGrid({ chart, onCellChange, onToggleDone, focusBlock, sel
               value={getCell(chart, block, cell)}
               color={getColor(chart, block, cell)}
               selected={samePlace(selected, block, cell)}
-              done={cellRole(block, cell) === 'action' ? isDone(chart, block, cell) : null}
+              progress={cellRole(block, cell) === 'action' ? getProgress(chart, block, cell) : null}
               badge={badgeFor(chart, block, cell)}
               onChange={(v) => onCellChange(block, cell, v)}
               onSelect={() => onSelect({ block, cell })}
-              onToggleDone={() => onToggleDone(block, cell)}
+              onProgress={(v) => onProgress(block, cell, v)}
             />
           ))}
         </div>
