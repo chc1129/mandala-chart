@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createEmptyChart, getCell, getColor, setCell, setColor } from './chart.ts'
+import { createEmptyChart, getCell, getColor, isDone, setCell, setColor, setDone } from './chart.ts'
 import { BACKUP_FORMAT, buildBackup, parseBackup } from './backup.ts'
 import { serializeChart } from './storage.ts'
 
@@ -9,6 +9,7 @@ test('バックアップを書き出して読み込むと同じ内容に戻る',
   chart = setCell(chart, 4, 4, '目標')
   chart = setCell(chart, 0, 0, '行動\n2行目')
   chart = setColor(chart, 2, 3, '#d9f2d0')
+  chart = setDone(chart, 0, 0, true)
   const json = buildBackup(chart, new Date('2026-12-18T00:00:00Z'))
   const data = JSON.parse(json)
   assert.equal(data.format, BACKUP_FORMAT)
@@ -19,6 +20,7 @@ test('バックアップを書き出して読み込むと同じ内容に戻る',
   assert.deepEqual(result.chart, chart)
   assert.equal(getCell(result.chart, 0, 0), '行動\n2行目')
   assert.equal(getColor(result.chart, 2, 3), '#d9f2d0')
+  assert.equal(isDone(result.chart, 0, 0), true)
 })
 
 test('format の無い保存データ形式や BOM 付きも読み込める', () => {
