@@ -7,12 +7,15 @@ import {
   createEmptyChart,
   getCell,
   getColor,
+  getProgress,
   isDone,
+  nextProgress,
   placeholderFor,
   progressPercent,
   setCell,
   setColor,
-  setDone,
+  setProgress,
+  snapProgress,
 } from './chart.ts'
 
 test('中央ブロックの要素は外側ブロックの中央マスに連動する', () => {
@@ -57,41 +60,50 @@ test('連動するマスは背景色も共有する', () => {
   assert.equal(getColor(chart, 4, 0), '')
 })
 
-test('行動マスだけ達成にでき、文字のない行動は達成に数えない', () => {
+test('行動マスだけ進み具合を付けられ、文字のない行動は 0 として扱う', () => {
   let chart = createEmptyChart()
-  assert.equal(setDone(chart, 4, 0, true), chart)
-  assert.equal(setDone(chart, 0, 4, true), chart)
-  chart = setDone(chart, 0, 0, true)
-  assert.equal(isDone(chart, 0, 0), false)
+  assert.equal(setProgress(chart, 4, 0, 100), chart)
+  assert.equal(setProgress(chart, 0, 4, 100), chart)
+  chart = setProgress(chart, 0, 0, 50)
+  assert.equal(getProgress(chart, 0, 0), 0)
   chart = setCell(chart, 0, 0, '毎朝走る')
-  assert.equal(isDone(chart, 0, 0), true)
-  chart = setDone(chart, 0, 0, false)
+  assert.equal(getProgress(chart, 0, 0), 50)
   assert.equal(isDone(chart, 0, 0), false)
+  chart = setProgress(chart, 0, 0, 100)
+  assert.equal(isDone(chart, 0, 0), true)
 })
 
-test('行動を消すと達成のしるしも外れる', () => {
+test('進み具合は 5 段階に丸め、押すたびに次の段階へ進む', () => {
+  assert.equal(snapProgress(60), 50)
+  assert.equal(snapProgress(140), 100)
+  assert.equal(snapProgress(-3), 0)
+  assert.equal(snapProgress('x'), 0)
+  assert.deepEqual([0, 25, 50, 75, 100].map(nextProgress), [25, 50, 75, 100, 0])
+})
+
+test('行動を消すと進み具合も戻る', () => {
   let chart = setCell(createEmptyChart(), 1, 2, '本を読む')
-  chart = setDone(chart, 1, 2, true)
+  chart = setProgress(chart, 1, 2, 75)
   chart = setCell(chart, 1, 2, '')
   chart = setCell(chart, 1, 2, '別の行動')
-  assert.equal(isDone(chart, 1, 2), false)
+  assert.equal(getProgress(chart, 1, 2), 0)
 })
 
-test('要素ごとと全体の達成率', () => {
+test('要素ごとと全体の達成率は進み具合の平均', () => {
   let chart = createEmptyChart()
-  assert.deepEqual(chartProgress(chart), { done: 0, total: 0 })
+  assert.deepEqual(chartProgress(chart), { total: 0, sum: 0, counts: [0, 0, 0, 0, 0] })
   assert.equal(progressPercent(chartProgress(chart)), 0)
   chart = setCell(chart, 4, 0, '体づくり')
   chart = setCell(chart, 0, 0, 'a')
   chart = setCell(chart, 0, 1, 'b')
   chart = setCell(chart, 0, 2, 'c')
   chart = setCell(chart, 8, 8, 'd')
-  chart = setDone(chart, 0, 0, true)
-  chart = setDone(chart, 8, 8, true)
-  assert.deepEqual(blockProgress(chart, 0), { done: 1, total: 3 })
-  assert.deepEqual(blockProgress(chart, 8), { done: 1, total: 1 })
-  assert.deepEqual(blockProgress(chart, 4), { done: 0, total: 0 })
-  assert.deepEqual(chartProgress(chart), { done: 2, total: 4 })
-  assert.equal(progressPercent(chartProgress(chart)), 50)
-  assert.equal(progressPercent(blockProgress(chart, 0)), 33)
+  chart = setProgress(chart, 0, 0, 100)
+  chart = setProgress(chart, 0, 1, 25)
+  chart = setProgress(chart, 8, 8, 50)
+  assert.deepEqual(blockProgress(chart, 0), { total: 3, sum: 125, counts: [1, 1, 0, 0, 1] })
+  assert.equal(progressPercent(blockProgress(chart, 0)), 42)
+  assert.deepEqual(blockProgress(chart, 4), { total: 0, sum: 0, counts: [0, 0, 0, 0, 0] })
+  assert.deepEqual(chartProgress(chart), { total: 4, sum: 175, counts: [1, 1, 1, 0, 1] })
+  assert.equal(progressPercent(chartProgress(chart)), 44)
 })

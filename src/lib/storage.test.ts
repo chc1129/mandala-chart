@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createEmptyChart, getCell, getColor, isDone, setCell, setColor, setDone } from './chart.ts'
+import { createEmptyChart, getCell, getColor, getProgress, setCell, setColor, setProgress } from './chart.ts'
 import { STORAGE_KEY, loadChart, parseChart, saveChart, serializeChart } from './storage.ts'
 
 function memoryStorage() {
@@ -38,16 +38,24 @@ test('保存に失敗しても例外を投げない', () => {
   assert.equal(STORAGE_KEY, 'mandala-chart:v1')
 })
 
-test('達成のしるしを保存して読み込める。以前の形式や行動マス以外の値は未達成として読む', () => {
+test('進み具合を保存して読み込める。行動マス以外の値は 0、半端な値は段階に丸める', () => {
   let chart = setCell(createEmptyChart(), 3, 0, '行動')
-  chart = setDone(chart, 3, 0, true)
+  chart = setProgress(chart, 3, 0, 75)
   const loaded = parseChart(serializeChart(chart))
-  assert.equal(isDone(loaded, 3, 0), true)
+  assert.equal(getProgress(loaded, 3, 0), 75)
   assert.deepEqual(loaded, chart)
-  assert.deepEqual(parseChart(JSON.stringify({ cells: [] })).done, createEmptyChart().done)
-  const done = createEmptyChart().done.map((row) => row.map(() => true))
-  const odd = parseChart(JSON.stringify({ done }))
-  assert.equal(odd.done[4][0], false)
-  assert.equal(odd.done[0][4], false)
-  assert.equal(odd.done[0][0], true)
+  assert.deepEqual(parseChart(JSON.stringify({ cells: [] })).progress, createEmptyChart().progress)
+  const progress = createEmptyChart().progress.map((row) => row.map(() => 60))
+  const odd = parseChart(JSON.stringify({ progress }))
+  assert.equal(odd.progress[4][0], 0)
+  assert.equal(odd.progress[0][4], 0)
+  assert.equal(odd.progress[0][0], 50)
+})
+
+test('以前の版の達成のしるし（done）は 100 / 0 として読み込む', () => {
+  const done = createEmptyChart().progress.map((row) => row.map(() => false))
+  done[0][0] = true
+  const loaded = parseChart(JSON.stringify({ done }))
+  assert.equal(loaded.progress[0][0], 100)
+  assert.equal(loaded.progress[0][1], 0)
 })
