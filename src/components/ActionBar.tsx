@@ -6,14 +6,18 @@ import { buildShareUrl } from '../lib/share'
 
 type Props = {
   chart: Chart
-  /** 読み込んだチャートで置き換える。置き換えなかったら false */
-  onImport: (chart: Chart) => boolean
+  /** 利用者が付けたチャート名（JSON に入れる） */
+  name: string
+  /** ファイル名に入れる名前（'' なら日付だけ） */
+  fileTitle: string
+  /** 読み込んだチャートを開く。今のチャートに入れたか、新しいチャートとして追加したか */
+  onImport: (chart: Chart, name: string) => 'replaced' | 'added'
 }
 
 type Status = { kind: 'info' | 'error'; text: string } | null
 
 /** 画像・PDF・JSON の書き出し、JSON の読み込みと共有リンク */
-export function ActionBar({ chart, onImport }: Props) {
+export function ActionBar({ chart, name, fileTitle, onImport }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<Status>(null)
@@ -46,20 +50,22 @@ export function ActionBar({ chart, onImport }: Props) {
   async function importJson(file: File) {
     const result = parseBackup(await file.text())
     if (!result.ok) throw new Error(result.error)
-    if (onImport(result.chart)) setStatus({ kind: 'info', text: `${file.name} を読み込みました` })
+    const how = onImport(result.chart, result.name)
+    // 新しいチャートとして追加したときは、このバーが作り直されるので文言はチャート側で出す
+    if (how === 'replaced') setStatus({ kind: 'info', text: `${file.name} を読み込みました` })
   }
 
   async function saveJson() {
-    exportJson(chart)
+    exportJson(chart, name, fileTitle)
   }
 
   return (
     <div className="actions">
       <div className="action-buttons">
-        <button type="button" disabled={busy} onClick={() => run(() => exportPng(chart))}>
+        <button type="button" disabled={busy} onClick={() => run(() => exportPng(chart, fileTitle))}>
           画像で保存
         </button>
-        <button type="button" disabled={busy} onClick={() => run(() => exportPdf(chart))}>
+        <button type="button" disabled={busy} onClick={() => run(() => exportPdf(chart, fileTitle))}>
           PDFで保存
         </button>
         <button type="button" disabled={busy} onClick={() => run(share)}>
