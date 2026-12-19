@@ -7,7 +7,8 @@ import { ColorPalette } from './components/ColorPalette'
 import { MandalaGrid, type CellPos } from './components/MandalaGrid'
 import { HistoryButtons } from './components/HistoryButtons'
 import { ThemeSwitch } from './components/ThemeSwitch'
-import { createEmptyChart, getColor, resolveCell, setCell, setColor, type Chart } from './lib/chart'
+import { ProgressSummary } from './components/ProgressSummary'
+import { cellRole, createEmptyChart, getCell, getColor, isDone, resolveCell, setCell, setColor, setDone, type Chart } from './lib/chart'
 import { canRedo, canUndo, createHistory, historyShortcut, record, redo, undo, type History } from './lib/history'
 import { decodeChart, isEmptyChart, readShareToken, stripShareToken } from './lib/share'
 import {
@@ -169,9 +170,18 @@ export default function App() {
   }, [dispatch, addChart])
 
   const currentColor = selected ? getColor(chart, selected.block, selected.cell) : null
+  // 選んでいるのが文字の入った行動マスなら、その達成（それ以外は null）
+  const selectedDone =
+    selected && cellRole(selected.block, selected.cell) === 'action' && getCell(chart, selected.block, selected.cell).trim()
+      ? isDone(chart, selected.block, selected.cell)
+      : null
+
+  function toggleDone(block: number, cell: number) {
+    update(setDone(chart, block, cell, !isDone(chart, block, cell)))
+  }
 
   function clearAll() {
-    if (window.confirm(`「${title}」のすべてのマスの文字と色を消去します。よろしいですか？（「元に戻す」で戻せます）`)) {
+    if (window.confirm(`「${title}」のすべてのマスの文字・色・達成を消去します。よろしいですか？（「元に戻す」で戻せます）`)) {
       update(createEmptyChart())
       setSelected(null)
     }
@@ -270,12 +280,21 @@ export default function App() {
       </div>
       <ActionBar key={`actions-${activeId}`} chart={chart} name={activeMeta.name} fileTitle={fileTitle} onImport={importChart} />
       <GoogleTasksPanel key={`tasks-${activeId}`} chart={chart} />
+      <ProgressSummary
+        chart={chart}
+        focusBlock={focusBlock}
+        selectedDone={selectedDone}
+        onToggleSelected={() => {
+          if (selected && selectedDone !== null) toggleDone(selected.block, selected.cell)
+        }}
+      />
       <main>
         <MandalaGrid
           chart={chart}
           focusBlock={focusBlock}
           selected={selected}
           onSelect={setSelected}
+          onToggleDone={toggleDone}
           onCellChange={(b, c, v) => update(setCell(chart, b, c, v), `cell:${resolveCell(b, c).join('-')}`)}
         />
       </main>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createEmptyChart, getCell, getColor, setCell, setColor } from './chart.ts'
+import { createEmptyChart, getCell, getColor, isDone, setCell, setColor, setDone } from './chart.ts'
 import { STORAGE_KEY, loadChart, parseChart, saveChart, serializeChart } from './storage.ts'
 
 function memoryStorage() {
@@ -36,4 +36,18 @@ test('保存に失敗しても例外を投げない', () => {
   assert.equal(saveChart(createEmptyChart(), full), false)
   assert.ok(serializeChart(createEmptyChart()).length > 0)
   assert.equal(STORAGE_KEY, 'mandala-chart:v1')
+})
+
+test('達成のしるしを保存して読み込める。以前の形式や行動マス以外の値は未達成として読む', () => {
+  let chart = setCell(createEmptyChart(), 3, 0, '行動')
+  chart = setDone(chart, 3, 0, true)
+  const loaded = parseChart(serializeChart(chart))
+  assert.equal(isDone(loaded, 3, 0), true)
+  assert.deepEqual(loaded, chart)
+  assert.deepEqual(parseChart(JSON.stringify({ cells: [] })).done, createEmptyChart().done)
+  const done = createEmptyChart().done.map((row) => row.map(() => true))
+  const odd = parseChart(JSON.stringify({ done }))
+  assert.equal(odd.done[4][0], false)
+  assert.equal(odd.done[0][4], false)
+  assert.equal(odd.done[0][0], true)
 })

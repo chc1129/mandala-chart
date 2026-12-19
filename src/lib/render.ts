@@ -1,6 +1,7 @@
-import { INDICES, cellRole, getCell, getColor, type Chart } from './chart.ts'
+import { CENTER, INDICES, blockProgress, cellRole, chartProgress, getCell, getColor, isDone, progressPercent, type Chart } from './chart.ts'
 
 const ROLE_BG = { goal: '#fff4d6', element: '#e8eef8', action: '#ffffff' } as const
+const DONE = '#15803d'
 const FONT = "'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', system-ui, sans-serif"
 
 /** 1 行に収まるように文字列を折り返す（日本語は 1 文字単位、改行は維持） */
@@ -50,8 +51,22 @@ export function renderChart(chart: Chart, size = 1800): HTMLCanvasElement {
       ctx.fillRect(x, y, cellSize, cellSize)
 
       const text = getCell(chart, block, cell).trim()
-      if (!text) continue
-      drawCellText(ctx, text, x, y, cellSize, role === 'action' ? 400 : role === 'element' ? 600 : 700)
+      const badge = badgeText(chart, block, cell)
+      const done = isDone(chart, block, cell)
+      if (text) {
+        drawCellText(ctx, text, x, y, cellSize, role === 'action' ? 400 : role === 'element' ? 600 : 700, {
+          done,
+          bottomSpace: badge ? cellSize * 0.14 : 0,
+        })
+      }
+      if (done) drawCheck(ctx, x, y, cellSize)
+      if (badge) {
+        ctx.fillStyle = DONE
+        ctx.font = `700 ${cellSize * 0.1}px ${FONT}`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'alphabetic'
+        ctx.fillText(badge, x + cellSize / 2, y + cellSize * 0.93)
+      }
     }
   }
 
@@ -81,6 +96,37 @@ function line(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number,
   ctx.stroke()
 }
 
+/** 要素マスの「達成数/行動数」と目標マスの達成率（行動がなければ null） */
+function badgeText(chart: Chart, block: number, cell: number): string | null {
+  const role = cellRole(block, cell)
+  if (role === 'action') return null
+  const p = role === 'goal' ? chartProgress(chart) : blockProgress(chart, block === CENTER ? cell : block)
+  if (!p.total) return null
+  return role === 'goal' ? `達成率 ${progressPercent(p)}%` : `${p.done}/${p.total}`
+}
+
+/** 達成した行動マスの右上に緑の丸とチェックを描く */
+function drawCheck(ctx: CanvasRenderingContext2D, x: number, y: number, cellSize: number) {
+  const r = cellSize * 0.08
+  const cx = x + cellSize - r - cellSize * 0.04
+  const cy = y + r + cellSize * 0.04
+  ctx.fillStyle = DONE
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = r * 0.32
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(cx - r * 0.45, cy + r * 0.02)
+  ctx.lineTo(cx - r * 0.1, cy + r * 0.38)
+  ctx.lineTo(cx + r * 0.5, cy - r * 0.35)
+  ctx.stroke()
+  ctx.lineCap = 'butt'
+  ctx.lineJoin = 'miter'
+}
+
 function drawCellText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -88,10 +134,11 @@ function drawCellText(
   y: number,
   cellSize: number,
   weight: number,
+  { done = false, bottomSpace = 0 }: { done?: boolean; bottomSpace?: number } = {},
 ) {
   const pad = cellSize * 0.08
   const maxW = cellSize - pad * 2
-  const maxH = cellSize - pad * 2
+  const maxH = cellSize - pad * 2 - bottomSpace
   // 収まるまで文字を小さくする
   let fontSize = cellSize * 0.16
   let lines: string[] = []
@@ -106,9 +153,20 @@ function drawCellText(
     lines = lines.slice(0, maxLines)
     lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…'
   }
-  ctx.fillStyle = '#1f2937'
+  ctx.fillStyle = done ? '#6b7280' : '#1f2937'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  const top = y + cellSize / 2 - ((lines.length - 1) * lineH) / 2
-  lines.forEach((l, i) => ctx.fillText(l, x + cellSize / 2, top + i * lineH))
+  const top = y + (cellSize - bottomSpace) / 2 - ((lines.length - 1) * lineH) / 2
+  lines.forEach((l, i) => {
+    const cx = x + cellSize / 2
+    const ly = top + i * lineH
+    ctx.fillText(l, cx, ly)
+    // 達成した行動には取り消し線を引く
+    if (done && l) {
+      const w = ctx.measureText(l).width
+      ctx.strokeStyle = '#6b7280'
+      ctx.lineWidth = Math.max(1, fontSize * 0.08)
+      line(ctx, cx - w / 2, ly, cx + w / 2, ly)
+    }
+  })
 }
