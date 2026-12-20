@@ -478,68 +478,64 @@ body {
 .p-75 .cell-meter { --level: var(--p75); }
 .p-100 .cell-meter { --level: var(--p100); }
 
-.cell-badge {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 2px;
-  z-index: 2;
-  text-align: center;
-  font-size: clamp(7px, 1vw, 11px);
-  font-weight: 700;
-  color: var(--done);
-  pointer-events: none;
-}
-
-.grid--focus .cell-badge {
-  bottom: 6px;
-  font-size: 13px;
-}
-
-/* 達成状況を出すマスは、文字が下の表示と重ならないよう少し上に寄せる */
-.cell-wrap.has-badge .cell {
-  padding-bottom: clamp(9px, 1.4vw, 16px);
-}
-
-.grid--focus .cell-wrap.has-badge .cell {
-  padding-bottom: 24px;
-}
-
-/* ---- 達成率 ---- */
-.progress {
+/* ---- 作る／進捗の切り替え ---- */
+.modebar {
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 12px 24px;
-  padding: 0 4px 16px;
+  gap: 8px;
+  padding: 0 4px 12px;
 }
 
-.progress-total {
+.modebar-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
 }
 
-.progress-title {
-  margin-bottom: 6px;
+.mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.mode-switch button {
+  min-width: 72px;
+  padding: 6px 14px;
+  border: 0;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
   font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.mode-switch button + button {
+  border-left: 1px solid var(--accent);
+}
+
+.mode-switch .is-active {
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
 }
 
-.progress-legend {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.8rem;
-  color: var(--muted);
+.dashboard-button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
 }
 
-.progress-legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.dashboard-button strong {
+  color: var(--done);
 }
 
 .legend-dot {
@@ -550,72 +546,7 @@ body {
   border-radius: 50%;
 }
 
-.legend-count {
-  margin-left: auto;
-  padding-left: 12px;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.donut {
-  flex: none;
-  display: block;
-}
-
-.donut-track {
-  stroke: var(--progress-track);
-}
-
-.donut-text {
-  fill: var(--ink);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.progress-elements {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.progress-element {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  width: 100%;
-  padding: 4px 2px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.progress-element:hover {
-  background: var(--surface);
-}
-
-.progress-element.is-active {
-  border-color: var(--accent);
-  background: var(--surface);
-}
-
-.progress-element-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
 .progress-picker {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -664,16 +595,156 @@ body {
   font-size: 0.7rem;
 }
 
-@media (max-width: 640px) {
-  .progress {
-    grid-template-columns: 1fr;
-  }
+/* ---- 達成率のポップアップ ---- */
+.progress-dialog {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
 }
 
-@media (min-width: 900px) {
-  .progress-elements {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-  }
+.progress-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.progress-dialog-body {
+  padding: 16px 20px 20px;
+}
+
+.progress-dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.progress-dialog h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.dialog-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dialog-close:hover {
+  background: var(--bg);
+}
+
+.progress-empty {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.progress-total {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.progress-legend {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.progress-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-count {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.donut {
+  flex: none;
+  display: block;
+}
+
+.donut-track {
+  stroke: var(--progress-track);
+}
+
+.donut-text {
+  fill: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-subtitle {
+  margin: 20px 0 8px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.progress-elements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-element {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.progress-element:hover {
+  border-color: var(--accent);
+}
+
+.progress-element .donut {
+  grid-row: 1 / 3;
+}
+
+.progress-element-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.progress-element-count {
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 /* ---- フッター ---- */

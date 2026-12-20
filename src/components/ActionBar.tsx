@@ -10,6 +10,8 @@ type Props = {
   name: string
   /** ファイル名に入れる名前（'' なら日付だけ） */
   fileTitle: string
+  /** 進捗モードなら、画像・PDF に進み具合も描く */
+  showProgress: boolean
   /** 読み込んだチャートを開く。今のチャートに入れたか、新しいチャートとして追加したか */
   onImport: (chart: Chart, name: string) => 'replaced' | 'added'
 }
@@ -17,7 +19,7 @@ type Props = {
 type Status = { kind: 'info' | 'error'; text: string } | null
 
 /** 画像・PDF・JSON の書き出し、JSON の読み込みと共有リンク */
-export function ActionBar({ chart, name, fileTitle, onImport }: Props) {
+export function ActionBar({ chart, name, fileTitle, showProgress, onImport }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<Status>(null)
@@ -62,10 +64,10 @@ export function ActionBar({ chart, name, fileTitle, onImport }: Props) {
   return (
     <div className="actions">
       <div className="action-buttons">
-        <button type="button" disabled={busy} onClick={() => run(() => exportPng(chart, fileTitle))}>
+        <button type="button" disabled={busy} onClick={() => run(() => exportPng(chart, fileTitle, { showProgress }))}>
           画像で保存
         </button>
-        <button type="button" disabled={busy} onClick={() => run(() => exportPdf(chart, fileTitle))}>
+        <button type="button" disabled={busy} onClick={() => run(() => exportPdf(chart, fileTitle, { showProgress }))}>
           PDFで保存
         </button>
         <button type="button" disabled={busy} onClick={() => run(share)}>

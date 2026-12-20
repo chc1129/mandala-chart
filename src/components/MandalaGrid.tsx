@@ -1,13 +1,10 @@
 import {
   CENTER,
   INDICES,
-  blockProgress,
   cellRole,
-  chartProgress,
   getCell,
   getColor,
   getProgress,
-  progressPercent,
   resolveCell,
   type Chart,
 } from '../lib/chart'
@@ -18,6 +15,8 @@ export type CellPos = { block: number; cell: number }
 type Props = {
   chart: Chart
   onCellChange: (block: number, cell: number, value: string) => void
+  /** 進捗モードなら行動マスに進み具合を出す */
+  showProgress: boolean
   onProgress: (block: number, cell: number, value: number) => void
   /** 指定すると、そのブロックだけを大きく表示する */
   focusBlock: number | null
@@ -32,21 +31,7 @@ function samePlace(a: CellPos | null, block: number, cell: number): boolean {
   return ab === bb && ac === bc
 }
 
-/** 要素マスにはその要素の達成率、目標マスには全体の達成率を出す（行動がまだなければ出さない） */
-function badgeFor(chart: Chart, block: number, cell: number): string | null {
-  const role = cellRole(block, cell)
-  if (role === 'goal') {
-    const p = chartProgress(chart)
-    return p.total ? `${progressPercent(p)}%` : null
-  }
-  if (role === 'element') {
-    const p = blockProgress(chart, block === CENTER ? cell : block)
-    return p.total ? `${progressPercent(p)}%` : null
-  }
-  return null
-}
-
-export function MandalaGrid({ chart, onCellChange, onProgress, focusBlock, selected, onSelect }: Props) {
+export function MandalaGrid({ chart, onCellChange, showProgress, onProgress, focusBlock, selected, onSelect }: Props) {
   const blocks = focusBlock === null ? INDICES : [focusBlock]
   return (
     <div className={focusBlock === null ? 'grid grid--all' : 'grid grid--focus'}>
@@ -60,8 +45,7 @@ export function MandalaGrid({ chart, onCellChange, onProgress, focusBlock, selec
               value={getCell(chart, block, cell)}
               color={getColor(chart, block, cell)}
               selected={samePlace(selected, block, cell)}
-              progress={cellRole(block, cell) === 'action' ? getProgress(chart, block, cell) : null}
-              badge={badgeFor(chart, block, cell)}
+              progress={showProgress && cellRole(block, cell) === 'action' ? getProgress(chart, block, cell) : null}
               onChange={(v) => onCellChange(block, cell, v)}
               onSelect={() => onSelect({ block, cell })}
               onProgress={(v) => onProgress(block, cell, v)}
