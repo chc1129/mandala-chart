@@ -7,8 +7,9 @@ import { ColorPalette } from './components/ColorPalette'
 import { MandalaGrid, type CellPos } from './components/MandalaGrid'
 import { HistoryButtons } from './components/HistoryButtons'
 import { ThemeSwitch } from './components/ThemeSwitch'
-import { ProgressSummary } from './components/ProgressSummary'
-import { cellRole, createEmptyChart, getCell, getColor, getProgress, resolveCell, setCell, setColor, setProgress, type Chart } from './lib/chart'
+import { ModeBar } from './components/ModeBar'
+import { ProgressDialog } from './components/ProgressDialog'
+import { cellRole, chartProgress, createEmptyChart, getCell, getColor, getProgress, resolveCell, setCell, setColor, setProgress, type Chart } from './lib/chart'
 import { canRedo, canUndo, createHistory, historyShortcut, record, redo, undo, type History } from './lib/history'
 import { decodeChart, isEmptyChart, readShareToken, stripShareToken } from './lib/share'
 import {
@@ -26,6 +27,7 @@ import {
   saveChartEntry,
   type ChartMeta,
 } from './lib/library'
+import { loadViewMode, saveViewMode, type ViewMode } from './lib/viewMode'
 
 type HistoryAction =
   | { type: 'edit'; chart: Chart; group?: string; at: number }
@@ -65,6 +67,14 @@ export default function App() {
   const [selected, setSelected] = useState<CellPos | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  // 「作る」ときはチャートだけ、「進捗」のときだけ進み具合を出す
+  const [mode, setMode] = useState<ViewMode>(() => loadViewMode())
+  const [dashboardOpen, setDashboardOpen] = useState(false)
+
+  function changeMode(next: ViewMode) {
+    setMode(next)
+    saveViewMode(next)
+  }
 
   const activeMeta = charts.find((c) => c.id === activeId) ?? { id: activeId, name: '', goal: '', updatedAt: 0 }
   const title = chartTitle(activeMeta)
@@ -271,23 +281,36 @@ export default function App() {
           onUndo={() => dispatch({ type: 'undo' })}
           onRedo={() => dispatch({ type: 'redo' })}
         />
+        {mode === 'edit' && (
         <ColorPalette
           current={currentColor}
           onPick={(color) => {
             if (selected) update(setColor(chart, selected.block, selected.cell, color))
           }}
         />
+        )}
       </div>
-      <ActionBar key={`actions-${activeId}`} chart={chart} name={activeMeta.name} fileTitle={fileTitle} onImport={importChart} />
+      <ActionBar key={`actions-${activeId}`} chart={chart} name={activeMeta.name} fileTitle={fileTitle} showProgress={mode === 'progress'} onImport={importChart} />
       <GoogleTasksPanel key={`tasks-${activeId}`} chart={chart} />
-      <ProgressSummary
-        chart={chart}
-        focusBlock={focusBlock}
+      <ModeBar
+        mode={mode}
+        onModeChange={changeMode}
+        total={chartProgress(chart)}
+        onOpenDashboard={() => setDashboardOpen(true)}
         selectedProgress={selectedProgress}
         onPickProgress={(v) => {
           if (selected && selectedProgress !== null) changeProgress(selected.block, selected.cell, v)
         }}
-        onFocusBlock={setFocusBlock}
+      />
+      <ProgressDialog
+        open={dashboardOpen}
+        chart={chart}
+        onClose={() => setDashboardOpen(false)}
+        onPickElement={(block) => {
+          setDashboardOpen(false)
+          changeMode('progress')
+          setFocusBlock(block)
+        }}
       />
       <main>
         <MandalaGrid
@@ -295,6 +318,7 @@ export default function App() {
           focusBlock={focusBlock}
           selected={selected}
           onSelect={setSelected}
+          showProgress={mode === 'progress'}
           onProgress={changeProgress}
           onCellChange={(b, c, v) => update(setCell(chart, b, c, v), `cell:${resolveCell(b, c).join('-')}`)}
         />

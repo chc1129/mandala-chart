@@ -8,10 +8,8 @@ type Props = {
   value: string
   color: string
   selected: boolean
-  /** 行動マスなら進み具合（0〜100）。行動マス以外は null */
+  /** 進捗モードの行動マスなら進み具合（0〜100）。それ以外は null */
   progress: number | null
-  /** 要素・目標マスに出す達成状況（例: 「3/8」）。なければ null */
-  badge: string | null
   onChange: (value: string) => void
   onSelect: () => void
   onProgress: (value: number) => void
@@ -47,7 +45,7 @@ function useFitText(ref: React.RefObject<HTMLTextAreaElement | null>, value: str
   }, [ref, value])
 }
 
-export function Cell({ block, cell, value, color, selected, progress, badge, onChange, onSelect, onProgress }: Props) {
+export function Cell({ block, cell, value, color, selected, progress, onChange, onSelect, onProgress }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useFitText(ref, value)
   const role = cellRole(block, cell)
@@ -61,7 +59,7 @@ export function Cell({ block, cell, value, color, selected, progress, badge, onC
   const stateLabel = level === null ? '' : `${PROGRESS_LABELS[level]}${level > 0 && level < 100 ? ` ${level}%` : ''}`
   return (
     <div
-      className={['cell-wrap', badge ? 'has-badge' : '', level !== null ? `p-${level}` : ''].filter(Boolean).join(' ')}
+      className={['cell-wrap', level !== null ? `p-${level}` : ''].filter(Boolean).join(' ')}
       style={level !== null ? ({ '--p': `${level}%` } as React.CSSProperties) : undefined}
     >
       <textarea
@@ -96,11 +94,6 @@ export function Cell({ block, cell, value, color, selected, progress, badge, onC
           </button>
           {level > 0 && <span className="cell-meter" aria-hidden="true" />}
         </>
-      )}
-      {badge && (
-        <span className="cell-badge" aria-hidden="true">
-          {badge}
-        </span>
       )}
     </div>
   )

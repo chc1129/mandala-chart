@@ -1,6 +1,6 @@
 import type { Chart } from './chart.ts'
 import { buildBackup } from './backup.ts'
-import { renderChart } from './render.ts'
+import { renderChart, type RenderOptions } from './render.ts'
 
 /** ファイル名に使えない文字を除いたチャート名（長すぎるときは切る） */
 export function fileSafeName(name: string): string {
@@ -33,8 +33,8 @@ function download(href: string, filename: string) {
   a.remove()
 }
 
-export async function exportPng(chart: Chart, name = ''): Promise<void> {
-  const canvas = renderChart(chart)
+export async function exportPng(chart: Chart, name = '', options: RenderOptions = {}): Promise<void> {
+  const canvas = renderChart(chart, 1800, options)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('画像を作成できませんでした')
   const url = URL.createObjectURL(blob)
@@ -42,10 +42,10 @@ export async function exportPng(chart: Chart, name = ''): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
-export async function exportPdf(chart: Chart, name = ''): Promise<void> {
+export async function exportPdf(chart: Chart, name = '', options: RenderOptions = {}): Promise<void> {
   // jsPDF は大きいので、使うときだけ読み込む
   const { jsPDF } = await import('jspdf')
-  const canvas = renderChart(chart, 2400)
+  const canvas = renderChart(chart, 2400, options)
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   const pageW = pdf.internal.pageSize.getWidth()
   const side = pageW - 20
