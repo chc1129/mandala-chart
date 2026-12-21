@@ -1,4 +1,4 @@
-import { chartTitle, type ChartMeta } from '../lib/library'
+import { PRIORITY_LABELS, PRIORITY_LEVELS, chartTitle, type ChartMeta } from '../lib/library'
 
 type Props = {
   charts: ChartMeta[]
@@ -8,11 +8,12 @@ type Props = {
   onOpenTemplates: () => void
   onDuplicate: () => void
   onRename: (name: string) => void
+  onPriorityChange: (priority: number) => void
   onDelete: () => void
 }
 
 /** 保存してあるチャートの切り替え・追加・複製・名前変更・削除 */
-export function ChartSwitcher({ charts, activeId, onSwitch, onCreate, onOpenTemplates, onDuplicate, onRename, onDelete }: Props) {
+export function ChartSwitcher({ charts, activeId, onSwitch, onCreate, onOpenTemplates, onDuplicate, onRename, onPriorityChange, onDelete }: Props) {
   const active = charts.find((c) => c.id === activeId)
   return (
     <section className="charts" aria-label="チャートの切り替え">
@@ -22,6 +23,7 @@ export function ChartSwitcher({ charts, activeId, onSwitch, onCreate, onOpenTemp
           <select value={activeId} onChange={(e) => onSwitch(e.currentTarget.value)}>
             {charts.map((c) => (
               <option key={c.id} value={c.id}>
+                {c.priority > 0 ? `［${PRIORITY_LABELS[c.priority]}］` : ''}
                 {chartTitle(c)}
               </option>
             ))}
@@ -36,6 +38,16 @@ export function ChartSwitcher({ charts, activeId, onSwitch, onCreate, onOpenTemp
             maxLength={60}
             onChange={(e) => onRename(e.currentTarget.value)}
           />
+        </label>
+        <label className="charts-field charts-field--priority">
+          <span className="charts-label">目標の優先度</span>
+          <select value={active?.priority ?? 0} onChange={(e) => onPriorityChange(Number(e.currentTarget.value))}>
+            {PRIORITY_LEVELS.map((p) => (
+              <option key={p} value={p}>
+                {PRIORITY_LABELS[p]}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
       <div className="charts-buttons">

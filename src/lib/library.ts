@@ -23,6 +23,36 @@ export type ChartMeta = {
   /** 中心の目標（一覧に表示するための控え） */
   goal: string
   updatedAt: number
+  /** 目標の優先度（PRIORITY_LEVELS のどれか。0 は未設定） */
+  priority: number
+}
+
+/** 優先度の段階（大きいほど優先度が高い。0 は未設定） */
+export const PRIORITY_LEVELS = [3, 2, 1, 0] as const
+
+export const PRIORITY_LABELS: Record<number, string> = {
+  3: '高',
+  2: '中',
+  1: '低',
+  0: '未設定',
+}
+
+/** 外から来た値を優先度に直す（知らない値は未設定） */
+export function snapPriority(value: unknown): number {
+  return typeof value === 'number' && (PRIORITY_LEVELS as readonly number[]).includes(value) ? value : 0
+}
+
+/**
+ * いちばん優先度が高いチャート。同じ優先度なら最近更新したものを選ぶ。
+ * 優先度を設定したチャートがなければ null。
+ */
+export function topPriorityChart(charts: ChartMeta[]): ChartMeta | null {
+  let best: ChartMeta | null = null
+  for (const c of charts) {
+    if (c.priority <= 0) continue
+    if (!best || c.priority > best.priority || (c.priority === best.priority && c.updatedAt > best.updatedAt)) best = c
+  }
+  return best
 }
 
 export type LibraryStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -61,6 +91,7 @@ function parseMetas(json: string | null): ChartMeta[] | null {
         name: typeof m.name === 'string' ? m.name : '',
         goal: typeof m.goal === 'string' ? m.goal : '',
         updatedAt: typeof m.updatedAt === 'number' ? m.updatedAt : 0,
+        priority: snapPriority(m.priority),
       })
     }
     return metas
@@ -105,7 +136,7 @@ export function loadLibrary(
     const legacy = parseChart(safeGet(storage, STORAGE_KEY))
     const id = newChartId()
     saveChartData(id, legacy, storage)
-    charts = [{ id, name: '', goal: goalOf(legacy), updatedAt: now }]
+    charts = [{ id, name: '', goal: goalOf(legacy), updatedAt: now, priority: 0 }]
     writeMetas(charts, storage)
   }
   const saved = safeGet(storage, ACTIVE_KEY)
@@ -158,7 +189,7 @@ export function saveChartEntry(
       charts.some((c) => c.id === id)
         ? charts.map((c) => (c.id === id ? { ...c, goal, updatedAt: now } : c))
         : // 別のタブで一覧から消されていたら、編集中の内容を失わないよう一覧に戻す
-          [...charts, { id, name: '', goal, updatedAt: now }],
+          [...charts, { id, name: '', goal, updatedAt: now, priority: 0 }],
     storage,
   )
   return { charts: result.charts, ok: saved && result.ok }
@@ -173,7 +204,7 @@ export function addChartEntry(
 ): { id: string; charts: ChartMeta[]; ok: boolean } {
   const id = newChartId()
   const saved = saveChartData(id, chart, storage)
-  const result = updateLibrary((charts) => [...charts, { id, name, goal: goalOf(chart), updatedAt: now }], storage)
+  const result = updateLibrary((charts) => [...charts, { id, name, goal: goalOf(chart), updatedAt: now, priority: 0 }], storage)
   return { id, charts: result.charts, ok: saved && result.ok }
 }
 
@@ -183,6 +214,16 @@ export function renameChartEntry(
   storage: LibraryStorage = localStorage,
 ): { charts: ChartMeta[]; ok: boolean } {
   return updateLibrary((charts) => charts.map((c) => (c.id === id ? { ...c, name } : c)), storage)
+}
+
+/** チャート（の目標）の優先度を変える */
+export function setChartPriority(
+  id: string,
+  priority: number,
+  storage: LibraryStorage = localStorage,
+): { charts: ChartMeta[]; ok: boolean } {
+  const p = snapPriority(priority)
+  return updateLibrary((charts) => charts.map((c) => (c.id === id ? { ...c, priority: p } : c)), storage)
 }
 
 /** チャートを一覧と保存データから消す */
