@@ -9,6 +9,8 @@ import { HistoryButtons } from './components/HistoryButtons'
 import { ThemeSwitch } from './components/ThemeSwitch'
 import { ModeBar } from './components/ModeBar'
 import { ProgressDialog } from './components/ProgressDialog'
+import { TemplateDialog } from './components/TemplateDialog'
+import { chartFromTemplate, type ChartTemplate } from './lib/templates'
 import { cellRole, chartProgress, createEmptyChart, getCell, getColor, getProgress, resolveCell, setCell, setColor, setProgress, type Chart } from './lib/chart'
 import { canRedo, canUndo, createHistory, historyShortcut, record, redo, undo, type History } from './lib/history'
 import { decodeChart, isEmptyChart, readShareToken, stripShareToken } from './lib/share'
@@ -70,6 +72,7 @@ export default function App() {
   // 「作る」ときはチャートだけ、「進捗」のときだけ進み具合を出す
   const [mode, setMode] = useState<ViewMode>(() => loadViewMode())
   const [dashboardOpen, setDashboardOpen] = useState(false)
+  const [templatesOpen, setTemplatesOpen] = useState(false)
 
   function changeMode(next: ViewMode) {
     setMode(next)
@@ -210,6 +213,27 @@ export default function App() {
     return 'added'
   }
 
+  /** 記入例・テンプレートから始める。今のチャートが空ならそこに入れ、空でなければ新しいチャートとして追加する */
+  function applyTemplate(template: ChartTemplate) {
+    setTemplatesOpen(false)
+    const next = chartFromTemplate(template)
+    // 記入例は見本だとわかる名前を付け、テンプレートは書いた目標が名前になるようにする
+    const name = template.kind === 'example' ? template.title : ''
+    if (isEmptyChart(chart)) {
+      update(next)
+      if (name && !activeMeta.name) renameChart(name)
+      setSelected(null)
+      setFocusBlock(null)
+    } else {
+      addChart(next, name)
+    }
+    setNotice(
+      template.kind === 'example'
+        ? `記入例「${template.title.replace(/^記入例：/, '')}」を開きました。自由に書き換えて使えます。`
+        : `テンプレート「${template.title}」を開きました。中央に目標、外側のブロックに行動を書き足してください。`,
+    )
+  }
+
   function renameChart(name: string) {
     const result = renameChartEntry(activeIdRef.current, name)
     setCharts(result.charts)
@@ -264,6 +288,7 @@ export default function App() {
           setNotice(null)
           addChart(createEmptyChart(), '')
         }}
+        onOpenTemplates={() => setTemplatesOpen(true)}
         onDuplicate={duplicateChart}
         onRename={renameChart}
         onDelete={deleteChart}
@@ -312,6 +337,7 @@ export default function App() {
           setFocusBlock(block)
         }}
       />
+      <TemplateDialog open={templatesOpen} onClose={() => setTemplatesOpen(false)} onPick={applyTemplate} />
       <main>
         <MandalaGrid
           chart={chart}

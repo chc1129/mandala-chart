@@ -5,13 +5,14 @@ type Props = {
   activeId: string
   onSwitch: (id: string) => void
   onCreate: () => void
+  onOpenTemplates: () => void
   onDuplicate: () => void
   onRename: (name: string) => void
   onDelete: () => void
 }
 
 /** 保存してあるチャートの切り替え・追加・複製・名前変更・削除 */
-export function ChartSwitcher({ charts, activeId, onSwitch, onCreate, onDuplicate, onRename, onDelete }: Props) {
+export function ChartSwitcher({ charts, activeId, onSwitch, onCreate, onOpenTemplates, onDuplicate, onRename, onDelete }: Props) {
   const active = charts.find((c) => c.id === activeId)
   return (
     <section className="charts" aria-label="チャートの切り替え">
@@ -40,6 +41,9 @@ export function ChartSwitcher({ charts, activeId, onSwitch, onCreate, onDuplicat
       <div className="charts-buttons">
         <button type="button" onClick={onCreate}>
           ＋ 新しいチャート
+        </button>
+        <button type="button" onClick={onOpenTemplates}>
+          記入例・テンプレート
         </button>
         <button type="button" onClick={onDuplicate}>
           複製
