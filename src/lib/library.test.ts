@@ -15,6 +15,9 @@ import {
   renameChartEntry,
   saveActiveId,
   saveChartEntry,
+  setChartPriority,
+  topPriorityChart,
+  type ChartMeta,
 } from './library.ts'
 import { STORAGE_KEY, serializeChart } from './storage.ts'
 
@@ -101,7 +104,7 @@ test('壊れた一覧は作り直し、重複や不正な項目は飛ばす', ()
   storage.setItem(LIBRARY_KEY, JSON.stringify({ charts: [{ id: 'a' }, { id: 'a' }, null, { name: 'x' }] }))
   storage.setItem(ACTIVE_KEY, 'missing')
   const lib = loadLibrary(storage)
-  assert.deepEqual(lib.charts, [{ id: 'a', name: '', goal: '', updatedAt: 0 }])
+  assert.deepEqual(lib.charts, [{ id: 'a', name: '', goal: '', updatedAt: 0, priority: 0 }])
   assert.equal(lib.activeId, 'a')
 })
 
@@ -123,4 +126,24 @@ test('保存できなくても例外を投げない', () => {
   assert.equal(lib.charts.length, 1)
   assert.equal(saveChartEntry(lib.activeId, createEmptyChart(), full).ok, false)
   assert.equal(addChartEntry(createEmptyChart(), '', full).ok, false)
+})
+
+test('優先度を保存でき、知らない値は未設定として読む', () => {
+  const storage = memoryStorage()
+  const first = loadLibrary(storage).activeId
+  assert.equal(loadLibrary(storage).charts[0].priority, 0)
+  setChartPriority(first, 3, storage)
+  assert.equal(loadLibrary(storage).charts[0].priority, 3)
+  setChartPriority(first, 99, storage)
+  assert.equal(loadLibrary(storage).charts[0].priority, 0)
+  storage.setItem(LIBRARY_KEY, JSON.stringify({ charts: [{ id: 'a', priority: '高' }] }))
+  assert.equal(loadLibrary(storage).charts[0].priority, 0)
+})
+
+test('最優先の目標は 優先度の高さ → 最近の更新 の順で選び、未設定だけなら null', () => {
+  const meta = (id: string, priority: number, updatedAt: number): ChartMeta => ({ id, name: '', goal: id, updatedAt, priority })
+  assert.equal(topPriorityChart([]), null)
+  assert.equal(topPriorityChart([meta('a', 0, 5)]), null)
+  assert.equal(topPriorityChart([meta('a', 1, 9), meta('b', 2, 1), meta('c', 0, 10)])?.id, 'b')
+  assert.equal(topPriorityChart([meta('a', 3, 1), meta('b', 3, 7), meta('c', 2, 9)])?.id, 'b')
 })

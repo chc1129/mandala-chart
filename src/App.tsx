@@ -10,6 +10,7 @@ import { ThemeSwitch } from './components/ThemeSwitch'
 import { ModeBar } from './components/ModeBar'
 import { ProgressDialog } from './components/ProgressDialog'
 import { TemplateDialog } from './components/TemplateDialog'
+import { TopGoal } from './components/TopGoal'
 import { chartFromTemplate, type ChartTemplate } from './lib/templates'
 import { cellRole, chartProgress, createEmptyChart, getCell, getColor, getProgress, resolveCell, setCell, setColor, setProgress, type Chart } from './lib/chart'
 import { canRedo, canUndo, createHistory, historyShortcut, record, redo, undo, type History } from './lib/history'
@@ -27,6 +28,8 @@ import {
   renameChartEntry,
   saveActiveId,
   saveChartEntry,
+  setChartPriority,
+  topPriorityChart,
   type ChartMeta,
 } from './lib/library'
 import { loadViewMode, saveViewMode, type ViewMode } from './lib/viewMode'
@@ -79,7 +82,7 @@ export default function App() {
     saveViewMode(next)
   }
 
-  const activeMeta = charts.find((c) => c.id === activeId) ?? { id: activeId, name: '', goal: '', updatedAt: 0 }
+  const activeMeta = charts.find((c) => c.id === activeId) ?? { id: activeId, name: '', goal: '', updatedAt: 0, priority: 0 }
   const title = chartTitle(activeMeta)
   /** ファイル名に使う名前（無題なら付けない） */
   const fileTitle = title === UNTITLED ? '' : title
@@ -240,6 +243,12 @@ export default function App() {
     if (!result.ok) setSaveFailed(true)
   }
 
+  function changePriority(priority: number) {
+    const result = setChartPriority(activeIdRef.current, priority)
+    setCharts(result.charts)
+    if (!result.ok) setSaveFailed(true)
+  }
+
   function duplicateChart() {
     addChart(chart, `${title}のコピー`)
     setNotice(`「${title}」を複製しました。`)
@@ -277,6 +286,15 @@ export default function App() {
           中央に目標、その周りに8つの要素、外側の各ブロックに要素ごとの行動を書き込みます。
         </p>
       </header>
+      <TopGoal
+        charts={charts}
+        top={topPriorityChart(charts)}
+        activeId={activeId}
+        onOpen={(id) => {
+          setNotice(null)
+          openChart(id)
+        }}
+      />
       <ChartSwitcher
         charts={charts}
         activeId={activeId}
@@ -291,6 +309,7 @@ export default function App() {
         onOpenTemplates={() => setTemplatesOpen(true)}
         onDuplicate={duplicateChart}
         onRename={renameChart}
+        onPriorityChange={changePriority}
         onDelete={deleteChart}
       />
       {notice && (
