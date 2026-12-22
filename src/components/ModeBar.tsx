@@ -8,6 +8,13 @@ type Props = {
   /** チャート全体の進み具合（達成率ボタンに出す） */
   total: Progress
   onOpenDashboard: () => void
+  /** お祝いモード（目標を達成したときにお祝いの画面を出す）がオンか */
+  celebration: boolean
+  onCelebrationChange: (on: boolean) => void
+  /** 行動がすべて達成になっているか */
+  achieved: boolean
+  /** お祝いの画面を開く */
+  onCelebrate: () => void
   /** 選んでいる行動マスの進み具合（行動マスを選んでいなければ null） */
   selectedProgress: number | null
   onPickProgress: (value: number) => void
@@ -15,9 +22,20 @@ type Props = {
 
 /**
  * 「作る」「進捗」の切り替えと、達成率のポップアップを開くボタン。
- * 進捗モードのときだけ、選んだ行動の進み具合を付けるボタンを出す。
+ * 進捗モードのときだけ、お祝いモードの切り替えと、選んだ行動の進み具合を付けるボタンを出す。
  */
-export function ModeBar({ mode, onModeChange, total, onOpenDashboard, selectedProgress, onPickProgress }: Props) {
+export function ModeBar({
+  mode,
+  onModeChange,
+  total,
+  onOpenDashboard,
+  celebration,
+  onCelebrationChange,
+  achieved,
+  onCelebrate,
+  selectedProgress,
+  onPickProgress,
+}: Props) {
   return (
     <div className="modebar">
       <div className="modebar-row">
@@ -42,6 +60,17 @@ export function ModeBar({ mode, onModeChange, total, onOpenDashboard, selectedPr
         <button type="button" className="dashboard-button" onClick={onOpenDashboard} aria-haspopup="dialog">
           達成率{total.total > 0 && <strong>{progressPercent(total)}%</strong>}
         </button>
+        {mode === 'progress' && (
+          <label className="celebration-toggle" title="行動がすべて達成になったときに、お祝いの画面を出します">
+            <input type="checkbox" checked={celebration} onChange={(e) => onCelebrationChange(e.target.checked)} />
+            お祝いモード
+          </label>
+        )}
+        {mode === 'progress' && celebration && achieved && (
+          <button type="button" className="dashboard-button" onClick={onCelebrate} aria-haspopup="dialog">
+            お祝いを見る
+          </button>
+        )}
       </div>
       {mode === 'progress' && (
         <div className="progress-picker" role="group" aria-label="選んだ行動の進み具合">

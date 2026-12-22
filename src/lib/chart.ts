@@ -193,9 +193,10 @@ export function chartProgress(chart: Chart): Progress {
   return total
 }
 
-/** 達成率（行動の進み具合の平均。0〜100 の整数。行動がなければ 0） */
+/** 達成率（行動の進み具合の平均。0〜100 の整数。行動がなければ 0）。100 になるのは、すべて達成したときだけ */
 export function progressPercent(p: Progress): number {
-  return p.total === 0 ? 0 : Math.round(p.sum / p.total)
+  if (p.total === 0) return 0
+  return p.sum === p.total * 100 ? 100 : Math.min(99, Math.round(p.sum / p.total))
 }
 
 /** 進み具合の色（未着手の灰色 → 橙 → 黄 → 黄緑 → 達成の緑） */
