@@ -107,3 +107,8 @@ test('要素ごとと全体の達成率は進み具合の平均', () => {
   assert.deepEqual(chartProgress(chart), { total: 4, sum: 175, counts: [1, 1, 1, 0, 1] })
   assert.equal(progressPercent(chartProgress(chart)), 44)
 })
+
+test('達成率は、残りがわずかでも全部達成するまで 100% にならない', () => {
+  assert.equal(progressPercent({ total: 64, sum: 6375, counts: [0, 0, 0, 1, 63] }), 99)
+  assert.equal(progressPercent({ total: 64, sum: 6400, counts: [0, 0, 0, 0, 64] }), 100)
+})

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionBar } from './components/ActionBar'
 import { BlockNavigator } from './components/BlockNavigator'
+import { CelebrationDialog } from './components/CelebrationDialog'
 import { ChartSwitcher } from './components/ChartSwitcher'
 import { GoogleTasksPanel } from './components/GoogleTasksPanel'
 import { ColorPalette } from './components/ColorPalette'
@@ -12,6 +13,7 @@ import { ProgressDialog } from './components/ProgressDialog'
 import { TemplateDialog } from './components/TemplateDialog'
 import { TopGoal } from './components/TopGoal'
 import { chartFromTemplate, type ChartTemplate } from './lib/templates'
+import { isGoalAchieved, justAchieved, loadCelebration, saveCelebration } from './lib/celebration'
 import { cellRole, chartProgress, createEmptyChart, getCell, getColor, getProgress, resolveCell, setCell, setColor, setProgress, type Chart } from './lib/chart'
 import { canRedo, canUndo, createHistory, historyShortcut, record, redo, undo, type History } from './lib/history'
 import { decodeChart, isEmptyChart, readShareToken, stripShareToken } from './lib/share'
@@ -76,10 +78,18 @@ export default function App() {
   const [mode, setMode] = useState<ViewMode>(() => loadViewMode())
   const [dashboardOpen, setDashboardOpen] = useState(false)
   const [templatesOpen, setTemplatesOpen] = useState(false)
+  // お祝いモード: オンなら、行動がすべて達成になったときにお祝いの画面を出す
+  const [celebration, setCelebration] = useState(() => loadCelebration())
+  const [celebrating, setCelebrating] = useState(false)
 
   function changeMode(next: ViewMode) {
     setMode(next)
     saveViewMode(next)
+  }
+
+  function changeCelebration(on: boolean) {
+    setCelebration(on)
+    saveCelebration(on)
   }
 
   const activeMeta = charts.find((c) => c.id === activeId) ?? { id: activeId, name: '', goal: '', updatedAt: 0, priority: 0 }
@@ -193,7 +203,9 @@ export default function App() {
       : null
 
   function changeProgress(block: number, cell: number, value: number) {
-    update(setProgress(chart, block, cell, value))
+    const next = setProgress(chart, block, cell, value)
+    update(next)
+    if (celebration && justAchieved(chart, next)) setCelebrating(true)
   }
 
   function clearAll() {
@@ -341,6 +353,10 @@ export default function App() {
         onModeChange={changeMode}
         total={chartProgress(chart)}
         onOpenDashboard={() => setDashboardOpen(true)}
+        celebration={celebration}
+        onCelebrationChange={changeCelebration}
+        achieved={isGoalAchieved(chart)}
+        onCelebrate={() => setCelebrating(true)}
         selectedProgress={selectedProgress}
         onPickProgress={(v) => {
           if (selected && selectedProgress !== null) changeProgress(selected.block, selected.cell, v)
@@ -356,6 +372,7 @@ export default function App() {
           setFocusBlock(block)
         }}
       />
+      {celebrating && <CelebrationDialog chart={chart} onClose={() => setCelebrating(false)} />}
       <TemplateDialog open={templatesOpen} onClose={() => setTemplatesOpen(false)} onPick={applyTemplate} />
       <main>
         <MandalaGrid

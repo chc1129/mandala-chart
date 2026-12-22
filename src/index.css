@@ -1152,3 +1152,145 @@ body {
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* ---- 目標達成のお祝い ---- */
+.celebration-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.celebration-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.celebration {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 12px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  overflow: auto;
+}
+
+.celebration[open] {
+  display: grid;
+}
+
+.celebration::backdrop {
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.celebration-confetti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.celebration-card {
+  width: min(420px, 100%);
+  margin: auto;
+  padding: 24px 20px 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: center;
+  animation: celebration-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+.celebration-card h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 8vw, 2.2rem);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.celebration-card p {
+  margin: 6px 0 16px;
+  font-size: 0.95rem;
+}
+
+.celebration-card button {
+  margin-top: 18px;
+  min-width: 140px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.celebration-card button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.celebration-mandala {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: min(280px, 100%);
+  margin: 0 auto;
+}
+
+/* 色はマスの背景色パレットと同じ明るい色なので、どちらのテーマでも文字は濃い色にする */
+.celebration-mandala > div {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+  color: #1f2937;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  animation: celebration-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+/* 長い文字は入るところまで見せる */
+.celebration-mandala span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+/* 周りの 8 マスが時計回りに現れて、最後に中央の目標が出る */
+.celebration-mandala > :nth-child(1) { background: #ffd6d6; animation-delay: 0.35s; }
+.celebration-mandala > :nth-child(2) { background: #ffe4c2; animation-delay: 0.43s; }
+.celebration-mandala > :nth-child(3) { background: #fff4b8; animation-delay: 0.51s; }
+.celebration-mandala > :nth-child(6) { background: #d9f2d0; animation-delay: 0.59s; }
+.celebration-mandala > :nth-child(9) { background: #cdeef2; animation-delay: 0.67s; }
+.celebration-mandala > :nth-child(8) { background: #d6e4ff; animation-delay: 0.75s; }
+.celebration-mandala > :nth-child(7) { background: #e6dcff; animation-delay: 0.83s; }
+.celebration-mandala > :nth-child(4) { background: #ffd9ec; animation-delay: 0.91s; }
+.celebration-mandala > .is-goal { background: #facc15; font-size: 0.9rem; font-weight: 700; animation-delay: 1.1s; }
+
+@keyframes celebration-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebration-card,
+  .celebration-mandala > div {
+    animation: none;
+  }
+}
